@@ -846,6 +846,19 @@
         "padding_top_mobile": 32,
         "padding_bottom_mobile": 32
       }
+    },
+    "modal_descuento_Hm1xQ2": {
+      "type": "modal-descuento",
+      "settings": {
+        "title": "Obtén un 10% de descuento en tu próxima compra",
+        "image": "shopify://shop_images/desktop-promo-modal.avif",
+        "image_mobile": "shopify://shop_images/promo-movil.webp",
+        "endpoint_url": "https://jsonplaceholder.typicode.com/posts",
+        "success_message": "Aún no disponible, te avisaremos.",
+        "delay": 5,
+        "frequency_days": 7,
+        "color_scheme": "scheme-1"
+      }
     }
   },
   "order": [
@@ -855,6 +868,7 @@
     "product_tiles_m4Bc3c",
     "video_hope_modal_nFwVzD",
     "testimonios_hope_7UF6hj",
-    "social_hope_EyYHVM"
+    "social_hope_EyYHVM",
+    "modal_descuento_Hm1xQ2"
   ]
 }
