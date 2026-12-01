@@ -527,11 +527,6 @@
         b.classList.toggle("is-active", b.dataset.id === state.base);
         b.setAttribute("aria-pressed", String(b.dataset.id === state.base));
       });
-      // Insignia sobre la vista previa: solo con un sabor especial elegido.
-      var isSpecial = !!baseCard && baseCard.dataset.kind === "special";
-      var badgeEl = $("[data-flavor-badge]");
-      if (badgeEl && isSpecial && baseCard.dataset.badge) badgeEl.textContent = baseCard.dataset.badge;
-      root.classList.toggle("has-base-badge", isSpecial && !!baseCard.dataset.badge);
       syncBaseBanners();
 
       $$("[data-group='size'] .hopecfg__choice").forEach(function (b) {

@@ -1012,38 +1012,3 @@
 }
 /* Banners de bases/sabores: el JS deja visible solo el de la base elegida. */
 .hopecfg--v2 .hope2__base-banner[hidden] { display: none; }
-
-/* Insignia sobre el preview (texto de la entrada): solo con un sabor especial elegido. */
-.hopecfg--v2 .hope2__flavor-badge {
-  position: absolute;
-  inset-block-start: 12%;
-  inset-inline-end: 10%;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: clamp(76px, 18%, 120px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffc94d, #f0a019);
-  box-shadow: 0 8px 20px rgba(196, 120, 10, 0.3);
-  color: #fff;
-  padding: 0.35rem;
-  box-sizing: border-box;
-  overflow-wrap: anywhere;
-  font-size: clamp(13px, 1.6vw, 19px);
-  font-weight: 900;
-  line-height: 1.05;
-  text-align: center;
-  text-shadow: 0 1px 2px rgba(120, 60, 0, 0.35);
-  opacity: 0;
-  transform: scale(0.6) rotate(-12deg);
-  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 0.75, 0.25, 1);
-  pointer-events: none;
-}
-.hopecfg--v2.has-base-badge .hope2__flavor-badge {
-  opacity: 1;
-  transform: scale(1) rotate(0deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .hopecfg--v2 .hope2__flavor-badge { transition: none; }
-}
