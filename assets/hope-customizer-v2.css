@@ -929,8 +929,8 @@
   .hopecfg--v2[data-step-last] .hopecfg__buy-arrow { display: none; }
 }
 
-/* ===== Sabor del mes: paso "Elige la base del helado" =====
-   El contenedor #base-step agrupa banner + fieldset para que el wizard móvil
+/* ===== Paso "Elige la base del helado" =====
+   El contenedor #base-step agrupa banners + fieldset para que el wizard móvil
    los muestre juntos como un único paso. */
 .hopecfg--v2 .hope2__base-group {
   min-width: 0;
@@ -938,51 +938,57 @@
   padding: 0;
   border: 0;
 }
+/* Grilla intrínseca: tantas tarjetas por fila como quepan, sin scroll horizontal. */
 .hopecfg--v2 .hope2__base-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.5rem;
 }
+/* Tarjeta compacta: miniatura circular arriba, nombre y subtítulo centrados debajo. */
 .hopecfg--v2 .hope2__base-choice {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.4rem;
   min-width: 0;
   min-height: 44px;
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.5rem 0.6rem;
   border-radius: 14px;
-  text-align: start;
+  text-align: center;
 }
-/* Radio visual (reemplaza el punto de check genérico) */
+/* Check: punto en la esquina de la tarjeta (se ve solo en la tarjeta activa). */
 .hopecfg--v2 .hope2__base-choice .hopecfg__check {
-  position: static;
-  flex: 0 0 auto;
+  inset-block-start: 0.5rem;
+  inset-inline-start: auto;
+  inset-inline-end: 0.5rem;
+  z-index: 1;
   width: 18px;
   height: 18px;
-  border: 1.5px solid #d9c6cf;
-  background: #fff;
-  opacity: 1;
-  transform: none;
-}
-.hopecfg--v2 .hope2__base-choice.is-active .hopecfg__check {
-  border-color: var(--hopecfg-hope, #ed5d96);
+  border: 1.5px solid var(--hopecfg-hope, #ed5d96);
   box-shadow: inset 0 0 0 3.5px #fff;
   background: var(--hopecfg-hope, #ed5d96);
 }
 .hopecfg--v2 .hope2__base-thumb {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  /* Contain keeps the whole cup visible whatever the upload's aspect ratio
-     (the classic thumb is square; merchant uploads are often portrait). */
+  display: block;
+  flex: none;
+  inline-size: 68px;
+  block-size: 68px;
+  padding: 3px;
+  border-radius: 50%;
+  /* Contain: la imagen completa entra en el círculo, sea cual sea su proporción;
+     el padding evita que los bordes del vaso toquen el contorno. */
   object-fit: contain;
-  background: #fff4f9;
+  background: #fff;
+  /* Anillo suave: el círculo se distingue también sobre el fondo de la tarjeta activa. */
+  box-shadow: 0 0 0 1px rgb(237 93 150 / 0.18);
 }
 .hopecfg--v2 .hope2__base-text {
   display: flex;
   flex-direction: column;
+  align-items: center;
   min-width: 0;
+  max-inline-size: 100%;
+  padding-inline: 0.15rem;
 }
 .hopecfg--v2 .hope2__base-name {
   font-size: 14px;
@@ -1004,11 +1010,10 @@
   outline: 2px solid var(--hopecfg-hope, #ed5d96);
   outline-offset: 2px;
 }
-@media (max-width: 749px) {
-  .hopecfg--v2 .hope2__base-grid { grid-template-columns: minmax(0, 1fr); }
-}
+/* Banners de bases/sabores: el JS deja visible solo el de la base elegida. */
+.hopecfg--v2 .hope2__base-banner[hidden] { display: none; }
 
-/* Insignia "Sabor del Mes" sobre el preview: solo con la base del sabor elegida. */
+/* Insignia sobre el preview (texto de la entrada): solo con un sabor especial elegido. */
 .hopecfg--v2 .hope2__flavor-badge {
   position: absolute;
   inset-block-start: 12%;
@@ -1022,6 +1027,9 @@
   background: radial-gradient(circle at 35% 30%, #ffc94d, #f0a019);
   box-shadow: 0 8px 20px rgba(196, 120, 10, 0.3);
   color: #fff;
+  padding: 0.35rem;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   font-size: clamp(13px, 1.6vw, 19px);
   font-weight: 900;
   line-height: 1.05;
@@ -1032,7 +1040,7 @@
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 0.75, 0.25, 1);
   pointer-events: none;
 }
-.hopecfg--v2.is-flavor-month .hope2__flavor-badge {
+.hopecfg--v2.has-base-badge .hope2__flavor-badge {
   opacity: 1;
   transform: scale(1) rotate(0deg);
 }

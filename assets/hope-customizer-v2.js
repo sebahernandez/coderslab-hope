@@ -203,26 +203,52 @@
     var SIZE_NAME = { small: "Pequeño", medium: "Mediano", large: "Grande" };
 
     // Etiquetas del wizard móvil (paso a paso). Desktop las ignora (ver CSS).
-    // Con sabor del mes vigente (#base-step renderizado) se antepone el paso de base.
-    var HAS_FLAVOR = !!root.querySelector("#base-step");
-    var STEP_KEYS = (HAS_FLAVOR ? ["base"] : []).concat(["size", "topping", "syrup"]);
+    // El paso de base se renderiza siempre (bases permanentes + entradas activas).
+    var STEP_KEYS = ["base", "size", "topping", "syrup"];
     var STEP_NAMES = { base: "Elige la base", size: "Elige tu tamaño", topping: "Elige tus toppings", syrup: "Elige tu sirope" };
     var STEP_LABELS = STEP_KEYS.map(function (k) { return STEP_NAMES[k]; });
     // Texto del botón de avanzar: nombra lo que se elige en el paso al que lleva.
     // Corto a propósito: comparte el ancho con "Atrás" y no puede partir de línea.
     var STEP_NEXT_NAMES = { size: "Elegir tamaño", topping: "Elegir toppings", syrup: "Elegir sirope" };
 
-    // ---- Sabor del mes (base del helado) ----
-    var FLAVOR_NAME = root.dataset.flavorName || "";
-    var CLASSIC_NAME = root.dataset.classicName || "Yogurt Griego Clásico";
-    var FLAVOR_CUP_URL = root.dataset.flavorCupUrl || "";
-    var FLAVOR_CUP_ASSET = root.dataset.flavorCupAsset || "";
+    // ---- Base del helado ----
+    // state.base guarda el data-id de la tarjeta elegida; vista previa, insignia, banner y
+    // property `Base` se leen de esa tarjeta (data-*), sin conocer los ids de antemano.
+    function baseCards() { return $$("[data-group='base'] .hope2__base-choice"); }
+    function selectedBaseEl() {
+      var cards = baseCards();
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].dataset.id === state.base) return cards[i];
+      }
+      // La opción elegida ya no existe (p. ej. re-render del editor): vuelve a la clásica.
+      for (var j = 0; j < cards.length; j++) {
+        if (cards[j].dataset.id === "clasico") return cards[j];
+      }
+      return null;
+    }
     function cupSrc() {
-      if (state.base === "mes") {
-        if (FLAVOR_CUP_ASSET) return catalogUrl(FLAVOR_CUP_ASSET);
-        if (FLAVOR_CUP_URL) return FLAVOR_CUP_URL;
+      var card = selectedBaseEl();
+      if (card) {
+        if (card.dataset.cupAsset) return catalogUrl(card.dataset.cupAsset);
+        if (card.dataset.cupUrl) return card.dataset.cupUrl;
       }
       return catalogUrl(BASE_ASSET);
+    }
+    // Muestra el banner de la base elegida; sin banner propio, el inicial (el primero sin `hidden`
+    // en el HTML, guardado en data-initial la primera vez).
+    function syncBaseBanners() {
+      var banners = $$("[data-base-banner]");
+      if (!banners.length) return;
+      var initial = root.dataset.baseBannerInitial;
+      if (initial === undefined) {
+        var first = banners.filter(function (b) { return !b.hidden; })[0] || banners[0];
+        initial = root.dataset.baseBannerInitial = first.dataset.baseBanner;
+      }
+      var card = selectedBaseEl();
+      var wanted = card && card.dataset.banner ? card.dataset.banner : initial;
+      var found = banners.some(function (b) { return b.dataset.baseBanner === wanted; });
+      if (!found) wanted = initial;
+      banners.forEach(function (b) { b.hidden = b.dataset.baseBanner !== wanted; });
     }
 
     // ---- Clasificación básicos vs premium (conserva el orden de selección) ----
@@ -495,11 +521,18 @@
           cup.src = src;
         }
       }
-      root.classList.toggle("is-flavor-month", state.base === "mes");
-      $$("[data-group='base'] .hopecfg__choice").forEach(function (b) {
+      var baseCard = selectedBaseEl();
+      if (baseCard) state.base = baseCard.dataset.id;
+      baseCards().forEach(function (b) {
         b.classList.toggle("is-active", b.dataset.id === state.base);
         b.setAttribute("aria-pressed", String(b.dataset.id === state.base));
       });
+      // Insignia sobre la vista previa: solo con un sabor especial elegido.
+      var isSpecial = !!baseCard && baseCard.dataset.kind === "special";
+      var badgeEl = $("[data-flavor-badge]");
+      if (badgeEl && isSpecial && baseCard.dataset.badge) badgeEl.textContent = baseCard.dataset.badge;
+      root.classList.toggle("has-base-badge", isSpecial && !!baseCard.dataset.badge);
+      syncBaseBanners();
 
       $$("[data-group='size'] .hopecfg__choice").forEach(function (b) {
         b.classList.toggle("is-active", b.dataset.id === state.size);
@@ -545,7 +578,8 @@
         var group = b.closest("fieldset").dataset.group;
         var id = b.dataset.id;
         if (group === "base") {
-          state.base = id === "mes" ? "mes" : "clasico";
+          // Selección única: pulsar la base activa la deja activa.
+          state.base = id;
         } else if (group === "size") {
           state.size = id;
         } else if (group === "topping" || group === "syrup") {
@@ -673,9 +707,8 @@
 
     function buildMainProperties() {
       var props = {};
-      if (HAS_FLAVOR) {
-        props["Base"] = state.base === "mes" ? FLAVOR_NAME + " (Sabor del mes)" : CLASSIC_NAME;
-      }
+      var baseEl = selectedBaseEl();
+      if (baseEl && baseEl.dataset.cartLabel) props["Base"] = baseEl.dataset.cartLabel;
       var bTop = basicToppings();
       var inclT = bTop.slice(0, FREE_TOPPINGS).map(function (id) { return readLabel("topping", id); });
       var addT = bTop.slice(FREE_TOPPINGS).map(function (id) { return readLabel("topping", id); });

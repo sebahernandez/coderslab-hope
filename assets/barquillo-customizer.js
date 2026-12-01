@@ -12,10 +12,12 @@
  *  - La imagen principal muestra el cono con el sirope elegido cuando la sección expone
  *    su foto en [data-barq-syrup-previews]; sin sirope, sin foto o si la foto falla,
  *    se muestra la imagen base del cono.
- *  - Sabor del mes (opcional, solo si existe #base-step): la base se elige entre "clasico"
- *    y "mes". Con "mes", la imagen principal sale de [data-barq-flavor-previews]: la foto
- *    del sabor con el sirope elegido o, sin ella, el cono del sabor solo. La base no
- *    cambia precio ni variante; va en la property "Base" de la línea.
+ *  - Base (siempre visible): tarjetas [data-group="base"] de selección única; state.base es el
+ *    data-id de la elegida ("clasico", "sin-azucar" o "mo-<handle>"). Con una base que no es
+ *    permanente, la imagen principal sale de [data-base-previews] (id -> { base, siropes }):
+ *    la foto de esa base con el sirope elegido o, sin ella, el cono de la base solo. Las
+ *    bases permanentes (o sin fotos) usan el cono clásico. La base no cambia precio ni
+ *    variante; va en la property "Base" de la línea (data-cart-label de la tarjeta).
  *
  * Es idempotente y solo actúa sobre raíces [data-hopecfg-barq] (así el JS global
  * toppings-customizer.js, que inicializa sobre [data-hopecfg], no la captura).
@@ -54,25 +56,16 @@
     var MONEY_FORMAT = root.dataset.moneyFormat || "${{amount}}";
     var BASE_IMAGE = root.dataset.baseImage || "";
 
-    // ---- Sabor del mes (base del helado) ----
-    var HAS_FLAVOR = !!root.querySelector("#base-step");
-    var FLAVOR_NAME = root.dataset.flavorName || "";
-    var CLASSIC_NAME = root.dataset.classicName || "Yogurt Griego Clásico";
-    var FLAVOR_IMAGE = root.dataset.flavorImage || "";
-
-    // Fotos del cono con el sabor del mes: { base: url, siropes: { idSirope: url } }.
-    // `base` (cono con el sabor, sin sirope) gana a data-flavor-image.
-    var FLAVOR_PREVIEWS = {};
-    var FLAVOR_BASE_IMAGE = FLAVOR_IMAGE;
+    // ---- Base del helado ----
+    // Fotos del cono por base: { idBase: { base: url, siropes: { idSirope: url } } }.
+    // Solo las bases con `imagenes_barquilla` aparecen aquí.
+    var BASE_PREVIEWS = {};
     try {
-      var flavorPreviewsEl = root.querySelector("[data-barq-flavor-previews]");
-      var flavorData = flavorPreviewsEl ? JSON.parse(flavorPreviewsEl.textContent || "{}") : null;
-      if (flavorData && typeof flavorData === "object") {
-        if (flavorData.siropes && typeof flavorData.siropes === "object") FLAVOR_PREVIEWS = flavorData.siropes;
-        if (typeof flavorData.base === "string" && flavorData.base) FLAVOR_BASE_IMAGE = flavorData.base;
-      }
+      var basePreviewsEl = root.querySelector("[data-base-previews]");
+      var basePreviewsData = basePreviewsEl ? JSON.parse(basePreviewsEl.textContent || "{}") : null;
+      if (basePreviewsData && typeof basePreviewsData === "object") BASE_PREVIEWS = basePreviewsData;
     } catch (e) {
-      FLAVOR_PREVIEWS = {};
+      BASE_PREVIEWS = {};
     }
 
     var deliveryAvailability = { status: "loading", request: null, dismissed: false };
@@ -201,7 +194,7 @@
     // ---- Estado ----
     var state = {
       syrup: null, // id del sirope elegido o null
-      base: "clasico", // "clasico" | "mes" (solo con sabor del mes vigente)
+      base: "clasico", // data-id de la tarjeta de base elegida
       hasInteracted: false,
     };
 
@@ -217,6 +210,35 @@
     function readEmoji(id) { var el = chipFor(id); return el ? (el.dataset.emoji || "") : ""; }
     function readImage(id) { var el = chipFor(id); return el ? (el.dataset.image || "") : ""; }
     function isPremium(id) { var el = chipFor(id); return !!(el && el.dataset.premium === "true"); }
+
+    // ---- Base elegida (datos en la tarjeta) ----
+    function baseCards() { return $$("[data-group='base'] .hope2__base-choice"); }
+    function selectedBaseEl() {
+      var cards = baseCards();
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].dataset.id === state.base) return cards[i];
+      }
+      // La opción elegida ya no existe (p. ej. re-render del editor): vuelve a la clásica.
+      for (var j = 0; j < cards.length; j++) {
+        if (cards[j].dataset.id === "clasico") return cards[j];
+      }
+      return null;
+    }
+    // Muestra el banner de la base elegida; sin banner propio, el inicial (el visible al cargar).
+    function syncBaseBanners() {
+      var banners = $$("[data-base-banner]");
+      if (!banners.length) return;
+      var initial = root.dataset.baseBannerInitial;
+      if (initial === undefined) {
+        var first = banners.filter(function (b) { return !b.hidden; })[0] || banners[0];
+        initial = root.dataset.baseBannerInitial = first.dataset.baseBanner;
+      }
+      var card = selectedBaseEl();
+      var wanted = card && card.dataset.banner ? card.dataset.banner : initial;
+      var found = banners.some(function (b) { return b.dataset.baseBanner === wanted; });
+      if (!found) wanted = initial;
+      banners.forEach(function (b) { b.hidden = b.dataset.baseBanner !== wanted; });
+    }
 
     // ---- Variante nativa (opción "Extras premium": "0" estándar / "1" premium) ----
     function variantForState() {
@@ -253,13 +275,18 @@
 
     function setPreview(id) {
       var url = id && Object.prototype.hasOwnProperty.call(SYRUP_PREVIEWS, id) ? SYRUP_PREVIEWS[id] : "";
-      // Sabor del mes: foto del sabor con ese sirope; sin ella, el cono del sabor solo.
-      // Nunca se muestra una foto del cono clásico si el sabor tiene imagen propia.
-      if (state.base === "mes") {
-        var flavorUrl = id && Object.prototype.hasOwnProperty.call(FLAVOR_PREVIEWS, id) ? FLAVOR_PREVIEWS[id] : "";
+      // Base no permanente con fotos: la del sabor con ese sirope; sin ella, el cono de la base solo
+      // (previews.base o, si no hay, su data-cup-url). Nunca se muestra una foto del cono
+      // clásico si la base tiene imagen propia; las permanentes usan el cono clásico.
+      var card = selectedBaseEl();
+      if (card && card.dataset.kind !== "permanent") {
+        var data = Object.prototype.hasOwnProperty.call(BASE_PREVIEWS, card.dataset.id) ? BASE_PREVIEWS[card.dataset.id] : null;
+        var syrups = data && typeof data === "object" && data.siropes && typeof data.siropes === "object" ? data.siropes : {};
+        var flavorUrl = id && Object.prototype.hasOwnProperty.call(syrups, id) ? syrups[id] : "";
         if (typeof flavorUrl !== "string") flavorUrl = "";
-        if (flavorUrl || FLAVOR_BASE_IMAGE) {
-          url = flavorUrl || FLAVOR_BASE_IMAGE;
+        var baseUrl = data && typeof data.base === "string" && data.base ? data.base : (card.dataset.cupUrl || "");
+        if (flavorUrl || baseUrl) {
+          url = flavorUrl || baseUrl;
         }
       }
       // Sirope sin foto: cono base (dato faltante, no es un error de carga).
@@ -346,12 +373,19 @@
 
     // ---- Render general ----
     function render() {
-      root.classList.toggle("is-flavor-month", state.base === "mes");
-      $$("[data-group='base'] .hopecfg__choice").forEach(function (b) {
+      var baseCard = selectedBaseEl();
+      if (baseCard) state.base = baseCard.dataset.id;
+      baseCards().forEach(function (b) {
         var active = state.base === b.dataset.id;
         b.classList.toggle("is-active", active);
         b.setAttribute("aria-pressed", String(active));
       });
+      // Insignia sobre la vista previa: solo con un sabor especial elegido.
+      var isSpecial = !!baseCard && baseCard.dataset.kind === "special";
+      var badgeEl = $("[data-flavor-badge]");
+      if (badgeEl && isSpecial && baseCard.dataset.badge) badgeEl.textContent = baseCard.dataset.badge;
+      root.classList.toggle("has-base-badge", isSpecial && !!baseCard.dataset.badge);
+      syncBaseBanners();
       $$("[data-group='syrup'] .hopecfg__choice").forEach(function (b) {
         var active = state.syrup === b.dataset.id;
         b.classList.toggle("is-active", active);
@@ -374,7 +408,7 @@
         var group = groupEl ? groupEl.dataset.group : "syrup";
         if (group === "base") {
           // Selección única: pulsar la base activa no la deselecciona.
-          state.base = b.dataset.id === "mes" ? "mes" : "clasico";
+          state.base = b.dataset.id;
           state.hasInteracted = true;
           render();
           return;
@@ -468,9 +502,8 @@
         // UNA sola línea nativa: el premium ya va bakeado en la variante ("Extras premium" = 1).
         var label = readLabel(state.syrup) + (isPremium(state.syrup) ? " ★" : "");
         var properties = { "Sirope": label };
-        if (HAS_FLAVOR) {
-          properties["Base"] = state.base === "mes" ? FLAVOR_NAME + " (Sabor del mes)" : CLASSIC_NAME;
-        }
+        var baseEl = selectedBaseEl();
+        if (baseEl && baseEl.dataset.cartLabel) properties["Base"] = baseEl.dataset.cartLabel;
         var items = [{ id: variant.id, quantity: 1, properties: properties }];
 
         var routes = (window.Theme && window.Theme.routes) || {};

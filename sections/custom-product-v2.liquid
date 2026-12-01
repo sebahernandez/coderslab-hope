@@ -57,49 +57,22 @@
     endif
   endif
 
-  # Flavor of the month: a forced entry wins; otherwise the active `sabor_del_mes`
-  # entry (start <= today <= end) for this product. Entries linked to the product
-  # (`producto`) beat entries without one (shared by Helado and Mixo); ties go to
-  # the latest start date. Entries linked to another product are skipped. No
-  # flavor keeps the original 3-step customizer untouched.
-  assign flavor = nil
-  if section.settings.mostrar_sabor_del_mes
-    if section.settings.sabor_del_mes_forzado != blank
-      assign flavor = section.settings.sabor_del_mes_forzado
-    else
-      assign today = 'now' | date: '%Y-%m-%d'
-      assign flavor_key = ''
-      for entry in metaobjects.sabor_del_mes.values
-        assign entry_product = entry.producto.value
-        if entry_product == blank
-          assign entry_rank = '0'
-        elsif entry_product.id == product.id
-          assign entry_rank = '1'
-        else
-          continue
-        endif
-        assign entry_start = entry.fecha_inicio.value | date: '%Y-%m-%d'
-        assign entry_end = entry.fecha_fin.value | date: '%Y-%m-%d'
-        assign entry_key = entry_rank | append: '|' | append: entry_start
-        if entry_start <= today and entry_end >= today and entry_key > flavor_key
-          assign flavor = entry
-          assign flavor_key = entry_key
-        endif
-      endfor
-    endif
-  endif
+  # Base step is always rendered (permanent bases + available "Bases y sabores" entries,
+  # resolved by hope-base-options). Fixed 4-step flow: base, size, toppings, syrup.
+  assign step_offset = 1
 
-  assign step_offset = 0
-  assign flavor_cup_url = ''
-  assign flavor_cup_asset = ''
-  if flavor
-    assign step_offset = 1
-    assign flavor_cup_asset = flavor.cloudinary_vaso.value | strip
-    if flavor_cup_asset == blank and flavor.imagen_vaso.value != blank
-      assign flavor_cup_url = flavor.imagen_vaso.value | image_url: width: 1000
+  # Thumbnail fallback of the permanent bases: classic cup from Cloudinary (or the merchant's image).
+  assign classic_thumb_url = ''
+  if section.settings.base_clasica_miniatura != blank
+    assign classic_thumb_url = section.settings.base_clasica_miniatura | image_url: width: 240
+  else
+    assign classic_cloud = section.settings.cloudinary_account | default: 'slealu5f'
+    assign classic_folder = section.settings.cloudinary_folder | default: 'hope/catalog'
+    assign classic_transform = 'f_auto,q_auto,w_240'
+    if base_asset_val == 'hope-mixo-fixed-default-v1'
+      assign classic_transform = 'e_background_removal/' | append: classic_transform
     endif
-    assign flavor_thumb = flavor.miniatura.value | default: flavor.imagen_banner.value
-    assign flavor_option_sub = flavor.subtitulo_opcion.value | default: 'Sabor del Mes · Edición Limitada'
+    assign classic_thumb_url = 'https://res.cloudinary.com/' | append: classic_cloud | append: '/image/upload/' | append: classic_transform | append: '/' | append: classic_folder | append: '/' | append: base_asset_val
   endif
 
   comment
@@ -173,12 +146,6 @@
   data-extras-variant-id="{{ extras_variant_id }}"
   data-bubble-remove-label="{{ 'hope_customizer.bubbles.remove' | t: name: '__NAME__' | escape }}"
   data-bubble-removed-label="{{ 'hope_customizer.bubbles.removed' | t: name: '__NAME__' | escape }}"
-  {%- if flavor %}
-    data-flavor-name="{{ flavor.nombre.value | escape }}"
-    data-flavor-cup-url="{{ flavor_cup_url }}"
-    data-flavor-cup-asset="{{ flavor_cup_asset | escape }}"
-    data-classic-name="{{ section.settings.base_clasica_nombre | default: 'Yogurt Griego Clásico' | escape }}"
-  {%- endif %}
 >
   <script type="application/json" data-hopecfg-products>{{ products_json }}</script>
 
@@ -220,9 +187,7 @@
           tabindex="-1"
           aria-label="{{ 'hope_customizer.bubbles.group_label' | t | escape }}"
         ></div>
-        {%- if flavor -%}
-          <span class="hope2__flavor-badge" data-flavor-badge aria-hidden="true">Sabor<br>del Mes</span>
-        {%- endif -%}
+        <span class="hope2__flavor-badge" data-flavor-badge aria-hidden="true"></span>
         {% render 'hope-preview-status' %}
       </div>
     </section>
@@ -237,51 +202,17 @@
 
         {%- render 'hope-delivery-notice' -%}
 
-        <p class="hope2__stepbar" data-step-indicator hidden>Paso 1 de {{ 3 | plus: step_offset }} · <span data-step-name>{% if flavor %}Elige la base{% else %}Elige tu tamaño{% endif %}</span></p>
+        <p class="hope2__stepbar" data-step-indicator hidden>Paso 1 de {{ 3 | plus: step_offset }} · <span data-step-name>Elige la base</span></p>
 
         <div id="hope-options" class="hopecfg__groups">
-          {%- if flavor -%}
-            {%- liquid
-              assign classic_thumb_url = ''
-              if section.settings.base_clasica_miniatura != blank
-                assign classic_thumb_url = section.settings.base_clasica_miniatura | image_url: width: 160
-              else
-                assign classic_cloud = section.settings.cloudinary_account | default: 'slealu5f'
-                assign classic_folder = section.settings.cloudinary_folder | default: 'hope/catalog'
-                assign classic_transform = 'f_auto,q_auto,w_160'
-                if base_asset_val == 'hope-mixo-fixed-default-v1'
-                  assign classic_transform = 'e_background_removal/' | append: classic_transform
-                endif
-                assign classic_thumb_url = 'https://res.cloudinary.com/' | append: classic_cloud | append: '/image/upload/' | append: classic_transform | append: '/' | append: classic_folder | append: '/' | append: base_asset_val
-              endif
+          <div id="base-step" class="hopecfg__group hope2__base-step">
+            {%- render 'hope-base-options',
+              product: p_helado,
+              settings: section.settings,
+              legend: '1 · Elige la base del helado',
+              classic_thumb_url: classic_thumb_url
             -%}
-            <div id="base-step" class="hopecfg__group hope2__base-step">
-              {%- render 'hope-flavor-banner', flavor: flavor -%}
-              <fieldset id="base-options" class="hope2__base-group" data-group="base">
-                <legend class="hopecfg__legend">1 · Elige la base del helado</legend>
-                <div class="hope2__base-grid">
-                  <button class="hopecfg__choice hope2__base-choice is-active" data-id="clasico" type="button" aria-pressed="true">
-                    <span class="hopecfg__check"></span>
-                    <img class="hope2__base-thumb" src="{{ classic_thumb_url }}" alt="" width="48" height="48" loading="lazy">
-                    <span class="hope2__base-text">
-                      <span class="hope2__base-name">{{ section.settings.base_clasica_nombre | default: 'Yogurt Griego Clásico' | escape }}</span>
-                      <span class="hope2__base-sub">{{ section.settings.base_clasica_subtitulo | default: 'Nuestro sabor tradicional' | escape }}</span>
-                    </span>
-                  </button>
-                  <button class="hopecfg__choice hope2__base-choice" data-id="mes" type="button" aria-pressed="false">
-                    <span class="hopecfg__check"></span>
-                    {%- if flavor_thumb != blank -%}
-                      {{ flavor_thumb | image_url: width: 160 | image_tag: class: 'hope2__base-thumb', alt: '', width: 48, height: 48, loading: 'lazy' }}
-                    {%- endif -%}
-                    <span class="hope2__base-text">
-                      <span class="hope2__base-name">{{ flavor.nombre.value | escape }}</span>
-                      <span class="hope2__base-sub">{{ flavor_option_sub | escape }}</span>
-                    </span>
-                  </button>
-                </div>
-              </fieldset>
-            </div>
-          {%- endif -%}
+          </div>
           <fieldset id="size-options" class="hopecfg__group" data-group="size">
             <legend class="hopecfg__legend">{{ 1 | plus: step_offset }} · Elige tu tamaño</legend>
             <div class="hopecfg__grid hopecfg__grid--3">
@@ -490,7 +421,7 @@
             </svg>
           </button>
           <button type="button" class="hope2__nav hope2__nav--next" data-step-next>
-            <span class="hope2__nav-label">{% if flavor %}Elegir tamaño{% else %}Elegir toppings{% endif %}</span>
+            <span class="hope2__nav-label">Elegir tamaño</span>
             <span class="hope2__nav-arrow" aria-hidden="true">›</span>
           </button>
           <button id="buy" type="button" class="hopecfg__buy">
@@ -639,42 +570,67 @@
     },
     {
       "type": "header",
-      "content": "Sabor del mes"
-    },
-    {
-      "type": "checkbox",
-      "id": "mostrar_sabor_del_mes",
-      "label": "Mostrar sabor del mes",
-      "default": true,
-      "info": "Muestra el banner y el paso \"Elige la base del helado\" cuando hay un sabor vigente en Contenido › Metaobjetos › Sabor del mes."
-    },
-    {
-      "type": "metaobject",
-      "id": "sabor_del_mes_forzado",
-      "label": "Forzar sabor (opcional)",
-      "metaobject_type": "sabor_del_mes",
-      "info": "Si eliges uno, se muestra siempre, sin importar sus fechas. Déjalo vacío para usar el sabor vigente por fecha."
+      "content": "Bases del helado"
     },
     {
       "type": "text",
       "id": "base_clasica_nombre",
-      "label": "Nombre de la base clásica",
-      "default": "Yogurt Griego Clásico",
-      "visible_if": "{{ section.settings.mostrar_sabor_del_mes }}"
+      "label": "Base permanente 1 · Nombre",
+      "default": "Griego clásico"
     },
     {
       "type": "text",
       "id": "base_clasica_subtitulo",
-      "label": "Subtítulo de la base clásica",
-      "default": "Nuestro sabor tradicional",
-      "visible_if": "{{ section.settings.mostrar_sabor_del_mes }}"
+      "label": "Base permanente 1 · Subtítulo",
+      "default": "Nuestro sabor tradicional"
     },
     {
       "type": "image_picker",
       "id": "base_clasica_miniatura",
-      "label": "Miniatura de la base clásica (opcional)",
-      "info": "Si se deja vacía, se usa la imagen del vaso clásico.",
-      "visible_if": "{{ section.settings.mostrar_sabor_del_mes }}"
+      "label": "Base permanente 1 · Miniatura (opcional)",
+      "info": "Si se deja vacía, se usa la imagen del vaso clásico."
+    },
+    {
+      "type": "text",
+      "id": "base_sin_azucar_nombre",
+      "label": "Base permanente 2 · Nombre",
+      "default": "Griego sin azúcar"
+    },
+    {
+      "type": "text",
+      "id": "base_sin_azucar_subtitulo",
+      "label": "Base permanente 2 · Subtítulo",
+      "default": "Sin azúcar añadida"
+    },
+    {
+      "type": "image_picker",
+      "id": "base_sin_azucar_miniatura",
+      "label": "Base permanente 2 · Miniatura (opcional)",
+      "info": "Si se deja vacía, se usa la imagen del vaso clásico."
+    },
+    {
+      "type": "text",
+      "id": "base_sin_azucar_cloudinary_vaso",
+      "label": "Base permanente 2 · Vaso de la vista previa (Cloudinary, opcional)",
+      "info": "Asset de la carpeta del catálogo. Si se deja vacío, la vista previa usa la imagen base del vaso."
+    },
+    {
+      "type": "header",
+      "content": "Bases opcionales y sabores especiales"
+    },
+    {
+      "type": "checkbox",
+      "id": "mostrar_sabor_del_mes",
+      "label": "Mostrar bases opcionales y sabores especiales",
+      "default": true,
+      "info": "Controla solo las entradas de Contenido › Metaobjetos › Bases y sabores (y sus banners). Las dos bases permanentes se muestran siempre. Activa o desactiva cada entrada con su estado (Activo/Borrador) y archiva o borra las viejas: se leen como máximo 50."
+    },
+    {
+      "type": "metaobject",
+      "id": "sabor_del_mes_forzado",
+      "label": "Forzar entrada (opcional)",
+      "metaobject_type": "sabor_del_mes",
+      "info": "Si eliges una, se muestra siempre, sin importar sus fechas. Déjalo vacío para usar las entradas vigentes."
     },
     {
       "type": "header",
