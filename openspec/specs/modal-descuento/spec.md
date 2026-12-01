@@ -120,23 +120,27 @@ El formulario MUST incluir dos casillas independientes: recibir información por
 
 ### Requirement: Envío al endpoint externo
 
-Al enviar un formulario válido, el modal MUST hacer un POST JSON a la URL configurada con: nombre, apellido, tipo de visitante (`local` o `tourist`), cumpleaños (`YYYY-MM-DD`), teléfono, correo, ambos consentimientos, origen, dominio de la tienda y fecha de envío.
+Al enviar un formulario válido, el modal MUST hacer un POST JSON a la URL configurada con `email`, `firstName`, `lastName`, `phone`, `birthday` (`YYYY-MM-DD`), `fields.local_o_turista` (`Local` o `Turista`), `emailConsent` y `smsConsent`.
 
 #### Scenario: Payload enviado
-- **WHEN** el visitante completa todos los campos, marca la casilla de mail y envía
-- **THEN** el endpoint recibe un JSON con esos valores, `accepts_email_marketing: true`, `accepts_sms_marketing: false` y `source: "home-modal"`
+- **WHEN** el visitante completa todos los campos, elige Turista, marca la casilla de mail y envía
+- **THEN** el endpoint recibe un JSON con esos valores, `fields.local_o_turista: "Turista"`, `emailConsent: true` y `smsConsent: false`
 
 ### Requirement: Estados de envío
 
-Durante el envío, el botón MUST deshabilitarse y mostrar un estado de carga. Si la respuesta es 2xx, el formulario SHALL reemplazarse por un mensaje de éxito que indique que el cupón llegará por correo. Si hay un error o la espera supera el tiempo límite, MUST mostrarse un error y conservarse los datos para reintentar.
+Durante el envío, el botón MUST deshabilitarse y mostrar un estado de carga. Si la respuesta es 2xx y su JSON trae `couponCode`, el formulario SHALL reemplazarse, en la misma ventana, por un título de felicitación, el código del cupón y un botón para copiarlo. Si la respuesta 2xx no trae `couponCode`, MUST mostrarse el mensaje de éxito de respaldo. Si hay un error o la espera supera el tiempo límite, MUST mostrarse un error y conservarse los datos para reintentar.
 
-#### Scenario: Éxito
-- **WHEN** el endpoint responde 200
-- **THEN** el modal muestra el mensaje de éxito configurado
+#### Scenario: Éxito con cupón
+- **WHEN** el endpoint responde 202 con `{"couponCode":"BIENVENIDA10"}`
+- **THEN** el modal muestra "¡Felicidades, ya tienes tu descuento!", el código BIENVENIDA10 y el botón "Copiar código"
 
-#### Scenario: Mensaje mientras el backoffice no está disponible
-- **WHEN** el endpoint es la API demo, responde 201 y el mensaje de éxito tiene su valor por defecto
-- **THEN** el modal muestra "Aún no disponible, te avisaremos."
+#### Scenario: Copiar el cupón
+- **WHEN** el visitante pulsa "Copiar código"
+- **THEN** el código queda en el portapapeles y el botón muestra "¡Copiado!" durante unos segundos
+
+#### Scenario: Éxito sin cupón
+- **WHEN** el endpoint responde 2xx sin `couponCode`
+- **THEN** el modal muestra el mensaje de éxito de respaldo configurado
 
 #### Scenario: Error de red
 - **WHEN** el endpoint no responde o responde 500

@@ -853,8 +853,8 @@
         "title": "Obtén un 10% de descuento en tu próxima compra",
         "image": "shopify://shop_images/desktop-promo-modal.avif",
         "image_mobile": "shopify://shop_images/promo-movil.webp",
-        "endpoint_url": "https://jsonplaceholder.typicode.com/posts",
-        "success_message": "Aún no disponible, te avisaremos.",
+        "endpoint_url": "https://club.rosettamarketgroup.com/api/v1/formularios/registro-qr-10-hope/suscripciones",
+        "success_message": "¡Listo! Te enviaremos tu cupón a tu correo.",
         "delay": 5,
         "frequency_days": 7,
         "color_scheme": "scheme-1"

@@ -4,6 +4,8 @@ const STORAGE_KEY = 'hope:modal-descuento';
 const SUBMIT_TIMEOUT_MS = 10000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PHONE_CHARS = /^[0-9+\s()-]+$/;
+/** @type {Record<string, string>} Radio values mapped to the labels the endpoint expects. */
+const VISITOR_TYPE_LABELS = { local: 'Local', tourist: 'Turista' };
 
 /**
  * Home discount modal. Opens after a configurable delay, remembers dismissals and
@@ -13,7 +15,11 @@ const PHONE_CHARS = /^[0-9+\s()-]+$/;
  * @property {HTMLDialogElement} dialog – The dialog element.
  * @property {HTMLFormElement} form – The lead form.
  * @property {HTMLElement} formPanel – Panel wrapping the form, hidden after success.
- * @property {HTMLElement} success – Live region that receives the success message.
+ * @property {HTMLElement} success – Live region that wraps the success content.
+ * @property {HTMLElement} couponPanel – Success content shown when the endpoint returns a coupon.
+ * @property {HTMLElement} couponCode – Element that displays the coupon code.
+ * @property {HTMLButtonElement} copyButton – Copies the coupon code to the clipboard.
+ * @property {HTMLElement} successMessage – Fallback success text when no coupon is returned.
  * @property {HTMLElement} status – Alert region for submit errors.
  * @property {HTMLButtonElement} submit – The submit button.
  *
@@ -28,6 +34,9 @@ class ModalDescuento extends DialogComponent {
 
   /** @type {AbortController | undefined} */
   #request;
+
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  #copyTimer;
 
   #isSubmitting = false;
 
@@ -71,6 +80,7 @@ class ModalDescuento extends DialogComponent {
     super.disconnectedCallback();
 
     clearTimeout(this.#openTimer);
+    clearTimeout(this.#copyTimer);
     this.#request?.abort();
     this.#lifecycle?.abort();
   }
@@ -118,7 +128,7 @@ class ModalDescuento extends DialogComponent {
 
       if (!response.ok) throw new Error(`Unexpected status ${response.status}`);
 
-      this.#showSuccess();
+      this.#showSuccess(await this.#readCouponCode(response));
     } catch {
       this.#showStatus(this.dataset.errorMessage ?? '');
     } finally {
@@ -135,17 +145,14 @@ class ModalDescuento extends DialogComponent {
     const text = (/** @type {string} */ name) => String(data.get(name) ?? '').trim();
 
     return {
-      first_name: text('first_name'),
-      last_name: text('last_name'),
-      visitor_type: text('visitor_type'),
-      birthday: text('birthday'),
-      phone: text('phone'),
       email: text('email'),
-      accepts_email_marketing: data.get('accepts_email_marketing') !== null,
-      accepts_sms_marketing: data.get('accepts_sms_marketing') !== null,
-      source: 'home-modal',
-      shop: window.Shopify?.shop ?? window.location.hostname,
-      submitted_at: new Date().toISOString(),
+      firstName: text('first_name'),
+      lastName: text('last_name'),
+      phone: text('phone'),
+      birthday: text('birthday'),
+      fields: { local_o_turista: VISITOR_TYPE_LABELS[text('visitor_type')] ?? text('visitor_type') },
+      emailConsent: data.get('accepts_email_marketing') !== null,
+      smsConsent: data.get('accepts_sms_marketing') !== null,
     };
   }
 
@@ -251,16 +258,69 @@ class ModalDescuento extends DialogComponent {
     status.hidden = message === '';
   }
 
-  #showSuccess() {
-    const { formPanel, success } = this.refs;
+  /**
+   * Reads `couponCode` from a JSON response body. A missing or unparsable body is not an error:
+   * the submission succeeded, so the fallback success message is shown instead.
+   * @param {Response} response
+   * @returns {Promise<string>}
+   */
+  async #readCouponCode(response) {
+    try {
+      const data = await response.json();
+      return typeof data?.couponCode === 'string' ? data.couponCode.trim() : '';
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * @param {string} [couponCode]
+   */
+  #showSuccess(couponCode = '') {
+    const { formPanel, success, couponPanel, couponCode: codeEl, successMessage } = this.refs;
 
     this.#submitted = true;
     this.#writeStorage('submitted');
 
     formPanel.hidden = true;
     success.hidden = false;
-    success.textContent = this.dataset.successMessage ?? '';
+
+    if (couponCode) {
+      codeEl.textContent = couponCode;
+      couponPanel.hidden = false;
+      successMessage.hidden = true;
+    } else {
+      successMessage.textContent = this.dataset.successMessage ?? '';
+      successMessage.hidden = false;
+      couponPanel.hidden = true;
+    }
+
     success.focus();
+  }
+
+  /**
+   * Copies the coupon code. If the Clipboard API is unavailable or denied, selects the code so
+   * the visitor can copy it manually.
+   */
+  async handleCopy() {
+    const { couponCode, copyButton } = this.refs;
+    const code = couponCode.textContent?.trim() ?? '';
+    if (!code) return;
+
+    try {
+      await navigator.clipboard.writeText(code);
+      copyButton.textContent = copyButton.dataset.copiedLabel ?? '';
+      clearTimeout(this.#copyTimer);
+      this.#copyTimer = setTimeout(() => {
+        copyButton.textContent = copyButton.dataset.copyLabel ?? '';
+      }, 2000);
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(couponCode);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
   }
 
   #handleClose = () => {
