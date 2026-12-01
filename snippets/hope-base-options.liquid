@@ -1,0 +1,250 @@
+{%- doc -%}
+  Renders the whole "base" block of the Hope customizers (Helado Hope, Mixo Hope and
+  Barquilla): the optional promo banners and the single-select fieldset of base cards.
+  The two permanent bases ("Griego clásico" and "Griego sin azúcar") always come first and
+  are configured through section settings. The rest are `sabor_del_mes` ("Bases y sabores")
+  entries available for the product: product match (blank = shared), start/end dates only
+  when present, and the forced entry (ignores its dates, never duplicated). Entries are
+  sorted by `orden` (blank = last) and then by name. Draft entries are not exposed to
+  Liquid, so no status filter is needed.
+
+  Each card is a `button[aria-pressed]` that describes itself for the JS:
+  data-id (clasico | sin-azucar | mo-<handle>), data-kind (permanent | base | special),
+  data-cart-label, data-cup-asset / data-cup-url (blank = product base image),
+  data-badge (preview badge text, only for special) and data-banner (id of its banner).
+  Banners live in `[data-base-banner="<id>"]` wrappers; only the first one is visible
+  and eager, the JS toggles the rest.
+
+  @param {object} product - Current product (to match `sabor_del_mes.producto`).
+  @param {object} settings - The caller's `section.settings`.
+  @param {string} legend - Fieldset legend (numbered or not, the caller decides).
+  @param {string} classic_thumb_url - Fallback thumbnail URL for the permanent bases.
+  @param {string} [classic_preview_url] - Preview image URL of the classic base. Blank = product base image.
+  @param {boolean} [barquillo] - Also emits `script[data-base-previews]` (id -> `imagenes_barquilla`)
+    and resolves Cloudinary cup assets to full URLs, because the Barquilla JS has no catalog helper.
+
+  @example
+  {% render 'hope-base-options', product: product, settings: section.settings, legend: '1 · Elige la base del helado', classic_thumb_url: thumb_url %}
+{%- enddoc -%}
+{%- liquid
+  assign entries = metaobjects.sabor_del_mes.values
+  assign forced = settings.sabor_del_mes_forzado
+  assign sort_keys = ''
+
+  # Entries available for this product, as "<orden>|<nombre>|<handle>" strings so a plain
+  # string sort orders them (Liquid cannot sort drops by a nested field).
+  if settings.mostrar_sabor_del_mes
+    assign today = 'now' | date: '%Y-%m-%d'
+    if forced != blank
+      assign forced_order = forced.orden.value | default: 9999
+      assign forced_order_padded = '0000' | append: forced_order | slice: -4, 4
+      assign forced_name = forced.nombre.value | downcase
+      assign sort_keys = sort_keys | append: forced_order_padded | append: '|' | append: forced_name | append: '|' | append: forced.system.handle | append: '^^'
+    endif
+    for entry in entries
+      if forced != blank and entry.system.handle == forced.system.handle
+        continue
+      endif
+      assign entry_product = entry.producto.value
+      if entry_product != blank and entry_product.id != product.id
+        continue
+      endif
+      if entry.fecha_inicio.value != blank
+        assign entry_start = entry.fecha_inicio.value | date: '%Y-%m-%d'
+        if entry_start > today
+          continue
+        endif
+      endif
+      if entry.fecha_fin.value != blank
+        assign entry_end = entry.fecha_fin.value | date: '%Y-%m-%d'
+        if entry_end < today
+          continue
+        endif
+      endif
+      assign entry_order = entry.orden.value | default: 9999
+      assign entry_order_padded = '0000' | append: entry_order | slice: -4, 4
+      assign entry_name = entry.nombre.value | downcase
+      assign sort_keys = sort_keys | append: entry_order_padded | append: '|' | append: entry_name | append: '|' | append: entry.system.handle | append: '^^'
+    endfor
+  endif
+
+  assign sorted_keys = sort_keys | split: '^^' | sort
+  assign all_keys = '@clasico,@sin-azucar' | split: ',' | concat: sorted_keys
+
+  assign cloud = settings.cloudinary_account | default: 'slealu5f'
+  assign folder = settings.cloudinary_folder | default: 'hope/catalog'
+  assign initial_banner = ''
+  assign previews_first = true
+-%}
+
+{%- capture banners_html -%}
+{%- endcapture -%}
+{%- capture cards_html -%}
+{%- endcapture -%}
+{%- capture previews_json -%}
+{%- endcapture -%}
+
+{%- for key in all_keys -%}
+  {%- liquid
+    assign card_id = ''
+    assign card_kind = 'permanent'
+    assign card_name = ''
+    assign card_sub = ''
+    assign card_thumb = ''
+    assign card_asset = ''
+    assign card_url = ''
+    assign card_badge = ''
+    assign card_banner = ''
+    assign card_entry = nil
+    assign entry_previews = nil
+
+    if key == '@clasico'
+      assign card_id = 'clasico'
+      assign card_name = settings.base_clasica_nombre | default: 'Griego clásico'
+      assign card_sub = settings.base_clasica_subtitulo
+      assign card_url = classic_preview_url
+      if settings.base_clasica_miniatura != blank
+        assign card_thumb = settings.base_clasica_miniatura | image_url: width: 240
+      else
+        assign card_thumb = classic_thumb_url
+      endif
+    elsif key == '@sin-azucar'
+      assign card_id = 'sin-azucar'
+      assign card_name = settings.base_sin_azucar_nombre | default: 'Griego sin azúcar'
+      assign card_sub = settings.base_sin_azucar_subtitulo
+      if settings.base_sin_azucar_miniatura != blank
+        assign card_thumb = settings.base_sin_azucar_miniatura | image_url: width: 240
+      else
+        assign card_thumb = classic_thumb_url
+      endif
+      if barquillo != true
+        assign card_asset = settings.base_sin_azucar_cloudinary_vaso | strip
+      endif
+    else
+      assign entry_handle = key | split: '|' | last
+      if forced != blank and forced.system.handle == entry_handle
+        assign card_entry = forced
+      else
+        for candidate in entries
+          if candidate.system.handle == entry_handle
+            assign card_entry = candidate
+            break
+          endif
+        endfor
+      endif
+    endif
+
+    if card_entry
+      assign entry_previews = card_entry.imagenes_barquilla.value
+      assign card_id = 'mo-' | append: card_entry.system.handle
+      assign card_name = card_entry.nombre.value
+      assign card_sub = card_entry.subtitulo_opcion.value
+      assign card_asset = card_entry.cloudinary_vaso.value | strip
+      assign entry_tipo = card_entry.tipo.value | downcase
+      if entry_tipo == 'base'
+        assign card_kind = 'base'
+      else
+        assign card_kind = 'special'
+        assign card_badge = card_entry.etiqueta_insignia.value | default: 'Sabor del mes'
+        assign card_sub = card_sub | default: 'Sabor especial · Edición limitada'
+      endif
+
+      if card_entry.miniatura.value != blank
+        assign card_thumb = card_entry.miniatura.value | image_url: width: 240
+      elsif barquillo == true and entry_previews.base != blank
+        assign card_thumb = entry_previews.base
+      elsif card_entry.imagen_banner.value != blank
+        assign card_thumb = card_entry.imagen_banner.value | image_url: width: 240
+      else
+        assign card_thumb = classic_thumb_url
+      endif
+
+      if card_asset == blank and card_entry.imagen_vaso.value != blank
+        assign card_url = card_entry.imagen_vaso.value | image_url: width: 1000
+      endif
+
+      if card_entry.imagen_banner.value != blank
+        assign card_banner = card_id
+      endif
+    endif
+
+    # The Barquilla JS has no catalog helper: resolve the Cloudinary asset to a full URL here
+    # (same rule as catalogUrl() in hope-customizer-v2.js: "2d-" assets need background removal).
+    if barquillo == true and card_asset != blank
+      assign cup_transform = 'f_auto,q_auto,w_1000'
+      assign cup_prefix = card_asset | slice: 0, 3
+      if cup_prefix == '2d-' or card_asset == 'hope-mixo-fixed-default-v1'
+        assign cup_transform = 'e_background_removal/' | append: cup_transform
+      endif
+      assign card_url = 'https://res.cloudinary.com/' | append: cloud | append: '/image/upload/' | append: cup_transform | append: '/' | append: folder | append: '/' | append: card_asset
+      assign card_asset = ''
+    endif
+
+    assign card_label = card_name
+    if card_kind == 'special'
+      assign card_label = card_name | append: ' (Sabor especial)'
+    endif
+  -%}
+
+  {%- if card_banner != blank -%}
+    {%- if initial_banner == blank -%}
+      {%- assign initial_banner = card_banner -%}
+      {%- assign banner_loading = 'eager' -%}
+    {%- else -%}
+      {%- assign banner_loading = 'lazy' -%}
+    {%- endif -%}
+    {%- capture one_banner -%}
+      <div class="hope2__base-banner" data-base-banner="{{ card_banner | escape }}"{% unless initial_banner == card_banner %} hidden{% endunless %}>
+        {%- render 'hope-flavor-banner', flavor: card_entry, loading: banner_loading -%}
+      </div>
+    {%- endcapture -%}
+    {%- assign banners_html = banners_html | append: one_banner -%}
+  {%- endif -%}
+
+  {%- if barquillo == true and card_entry and entry_previews != blank -%}
+    {%- unless previews_first -%}{%- assign previews_json = previews_json | append: ',' -%}{%- endunless -%}
+    {%- capture one_preview -%}{{ card_id | json }}: {{ entry_previews | json }}{%- endcapture -%}
+    {%- assign previews_json = previews_json | append: one_preview -%}
+    {%- assign previews_first = false -%}
+  {%- endif -%}
+
+  {%- capture one_card -%}
+    <button
+      type="button"
+      class="hopecfg__choice hope2__base-choice{% if card_id == 'clasico' %} is-active{% endif %}"
+      aria-pressed="{% if card_id == 'clasico' %}true{% else %}false{% endif %}"
+      data-id="{{ card_id | escape }}"
+      data-kind="{{ card_kind }}"
+      data-cart-label="{{ card_label | escape }}"
+      data-cup-asset="{{ card_asset | escape }}"
+      data-cup-url="{{ card_url | escape }}"
+      data-badge="{{ card_badge | escape }}"
+      {%- if card_banner != blank %}
+      data-banner="{{ card_banner | escape }}"
+      {%- endif %}
+    >
+      <span class="hopecfg__check"></span>
+      <img class="hope2__base-thumb" src="{{ card_thumb | escape }}" alt="" width="96" height="96" loading="lazy">
+      <span class="hope2__base-text">
+        <span class="hope2__base-name">{{ card_name | escape }}</span>
+        {%- if card_sub != blank %}
+        <span class="hope2__base-sub">{{ card_sub | escape }}</span>
+        {%- endif %}
+      </span>
+    </button>
+  {%- endcapture -%}
+  {%- assign cards_html = cards_html | append: one_card -%}
+{%- endfor -%}
+
+{%- if banners_html != blank -%}
+  {{ banners_html }}
+{%- endif -%}
+<fieldset id="base-options" class="hope2__base-group" data-group="base">
+  <legend class="hopecfg__legend">{{ legend | escape }}</legend>
+  <div class="hope2__base-grid">
+    {{- cards_html -}}
+  </div>
+</fieldset>
+{%- if barquillo == true and previews_json != blank -%}
+  <script type="application/json" data-base-previews>{ {{- previews_json -}} }</script>
+{%- endif -%}
