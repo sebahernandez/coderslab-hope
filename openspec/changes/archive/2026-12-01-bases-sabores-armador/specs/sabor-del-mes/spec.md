@@ -5,11 +5,10 @@
 ### Requirement: Contenido del sabor del mes administrable sin código
 
 El sistema SHALL leer las bases opcionales y los sabores especiales desde entradas de metaobjeto
-`sabor_del_mes` del admin de Shopify (nombre visible "Bases y sabores"). Cada entrada SHALL tener
-nombre y tipo ("Base" o "Sabor especial"), y SHALL poder tener subtítulo, descripción, imagen del
-banner, imagen del vaso, miniatura, orden, producto, fecha de inicio y fecha de fin. Agregar,
-editar o retirar una entrada SHALL requerir solo el admin, sin modificar archivos del tema. Una
-entrada sin tipo SHALL tratarse como "Sabor especial".
+`sabor_del_mes` del admin (nombre visible "Bases y sabores"). Cada entrada SHALL tener nombre y tipo
+("Base" o "Sabor especial"), y SHALL poder tener subtítulo, descripción, imagen del banner, imagen
+del vaso, miniatura, orden, producto, fecha de inicio y fecha de fin. Gestionarlas SHALL requerir
+solo el admin, sin tocar el tema. Una entrada sin tipo SHALL tratarse como "Sabor especial".
 
 #### Scenario: El comerciante cambia el sabor del mes
 
@@ -145,11 +144,11 @@ previa MUST NOT mostrar una insignia superpuesta al elegir un sabor especial.
 ### Requirement: Vista previa de la Barquilla con el sabor del mes
 
 Con una base opcional o sabor especial seleccionado, la imagen principal de la Barquilla SHALL
-mostrar la foto del cono con esa base y el sirope elegido, o la foto del cono con la base sola si no
-hay sirope elegido o ese sirope no tiene foto. Con esa opción seleccionada MUST NOT mostrarse una
-foto del cono clásico si la entrada tiene fotos propias. Si una foto no carga, SHALL mostrarse el
-mensaje de imagen no disponible definido en la capacidad `configurador-helado`, en lugar de una
-imagen de respaldo. Una base permanente SHALL usar las fotos del cono clásico.
+mostrar la foto del cono con esa base y el sirope elegido, o la del cono con la base sola si no hay
+sirope elegido o ese sirope no tiene foto. Si la entrada tiene fotos propias, MUST NOT mostrarse el
+cono clásico. Si una foto no carga, SHALL mostrarse el mensaje de imagen no disponible de
+`configurador-helado`, sin imagen de respaldo. Una base permanente SHALL usar las fotos del cono
+clásico.
 
 #### Scenario: Sabor del mes con sirope
 

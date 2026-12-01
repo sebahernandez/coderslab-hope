@@ -133,32 +133,32 @@ sección v2.
 - **THEN** el JS global (que inicializa sobre `[data-hopecfg]`) no inicializa la raíz v2
   (`[data-hopecfg-v2]`)
 
-### Requirement: Flujo de armado en tres pasos
+### Requirement: Flujo de armado en cuatro pasos
 
-El sistema SHALL guiar el armado en tres pasos ordenados: (1) elegir tamaño, (2) elegir toppings,
-(3) elegir sirope. El tamaño SHALL ser de selección única; toppings y siropes SHALL ser de
-selección múltiple. Cuando hay
-un sabor del mes vigente (ver capacidad `sabor-del-mes`), el sistema SHALL anteponer el paso
-"Elige la base del helado" (selección única), quedando cuatro pasos ordenados: base, tamaño,
-toppings, sirope; la numeración visible de los grupos SHALL ajustarse en consecuencia.
+El sistema SHALL guiar el armado en cuatro pasos ordenados: (1) elegir la base del helado, (2)
+elegir tamaño, (3) elegir toppings, (4) elegir sirope. La base y el tamaño SHALL ser de selección
+única; toppings y siropes SHALL ser de selección múltiple. El paso de base SHALL mostrarse siempre,
+haya o no bases opcionales o sabores especiales disponibles (ver capacidades `bases-helado` y
+`sabor-del-mes`).
 
 #### Scenario: Recorrido de los tres pasos
 
-- **WHEN** el cliente abre el armador y no hay sabor del mes vigente
-- **THEN** ve los pasos "Elige tu tamaño", "Elige tus toppings" y "Elige tu sirope" en ese orden,
-  con el tamaño como selección única y toppings/siropes como selección múltiple
+- **WHEN** el cliente abre el armador y no hay bases opcionales ni sabores especiales disponibles
+- **THEN** ve "1 · Elige la base del helado" (con las dos bases permanentes), "2 · Elige tu tamaño",
+  "3 · Elige tus toppings" y "4 · Elige tu sirope" en ese orden, y el indicador móvil muestra
+  "Paso 1 de 4"
 
 #### Scenario: Recorrido de cuatro pasos con sabor del mes
 
-- **WHEN** el cliente abre el armador y hay sabor del mes vigente
-- **THEN** ve "1 · Elige la base del helado", "2 · Elige tu tamaño", "3 · Elige tus toppings" y
-  "4 · Elige tu sirope" en ese orden, y el indicador móvil muestra "Paso 1 de 4"
+- **WHEN** el cliente abre el armador y hay sabores especiales disponibles
+- **THEN** ve los mismos cuatro pasos y el paso de base incluye, además de las permanentes, los
+  sabores disponibles
 
 #### Scenario: Aplica por igual a Helado Hope y Mixo Hope
 
 - **WHEN** el armador se sirve para Helado Hope o para Mixo Hope (misma sección `custom-product-v2`)
-- **THEN** el flujo (de tres o cuatro pasos según haya sabor vigente) es idéntico, diferenciándose
-  solo la tabla de precios base del producto
+- **THEN** el flujo de cuatro pasos es idéntico, diferenciándose solo la tabla de precios base del
+  producto y las entradas asociadas a cada producto
 
 ### Requirement: Etiqueta dinámica del botón de avanzar de paso
 
@@ -168,24 +168,24 @@ con el resto del estado del wizard cada vez que cambia el paso activo, incluida 
 
 #### Scenario: Etiqueta al iniciar el armador (paso 1 de 3)
 
-- **WHEN** el cliente abre el armador y ve el paso 1 de 3 (tamaño)
+- **WHEN** el cliente abre el armador y ve el paso 1 de 4 (base)
 - **THEN** el botón de avanzar muestra el texto "Continuar paso 2"
 
 #### Scenario: Etiqueta al avanzar al paso 2 de 3
 
-- **WHEN** el cliente presiona el botón de avanzar desde el paso 1 (tamaño) y llega al paso 2 de 3
-  (toppings)
+- **WHEN** el cliente presiona el botón de avanzar desde el paso 1 (base) y llega al paso 2 de 4
+  (tamaño)
 - **THEN** el botón de avanzar muestra el texto "Continuar paso 3"
 
 #### Scenario: Botón de avanzar oculto en el último paso
 
-- **WHEN** el cliente llega al último paso (sirope), sea el 3 de 3 o el 4 de 4
+- **WHEN** el cliente llega al último paso (sirope), el 4 de 4
 - **THEN** el botón de avanzar no se muestra (solo aparecen "Atrás" y "Añadir al carrito"), por lo que
   no hay una etiqueta que apunte a un paso inexistente
 
 #### Scenario: Etiquetas con cuatro pasos
 
-- **WHEN** hay sabor del mes vigente y el cliente está en el paso 3 de 4 (toppings)
+- **WHEN** el cliente está en el paso 3 de 4 (toppings)
 - **THEN** el botón de avanzar muestra "Continuar paso 4"
 
 ### Requirement: Tamaño táctil consistente de los controles del wizard móvil
