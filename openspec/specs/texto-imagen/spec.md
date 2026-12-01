@@ -24,7 +24,7 @@ La sección "Texto con imagen" SHALL ofrecer un ajuste "Tamaño de la imagen (es
 
 ### Requirement: Alineación horizontal de la imagen reducida
 
-La sección SHALL ofrecer un ajuste "Alineación horizontal de la imagen" con los valores inicio, centro, final y hacia el borde exterior. El ajuste SHALL ubicar la imagen dentro de su columna cuando su tamaño es menor al 100 % y SHALL ubicar también la imagen visible dentro de su marco cuando el encaje "Contener" deja espacio libre horizontal. "Hacia el borde exterior" SHALL equivaler a final si la imagen está a la derecha y a inicio si está a la izquierda en escritorio, y a centro en móvil. La alineación SHALL usar propiedades lógicas (LTR/RTL). El valor por defecto SHALL ser centro.
+La sección SHALL ofrecer un ajuste "Alineación horizontal de la imagen" con los valores inicio, centro, final y hacia el borde exterior. El ajuste SHALL ubicar la imagen dentro de su columna cuando su tamaño es menor al 100 % y SHALL ubicar también la imagen visible dentro de su marco cuando el encaje "Contener" deja espacio libre horizontal. La alineación SHALL usar propiedades lógicas (LTR/RTL). El valor por defecto SHALL ser centro.
 
 #### Scenario: Imagen reducida centrada
 - **WHEN** el tamaño es 70 % y la alineación es centro
@@ -85,3 +85,11 @@ Cuando el encaje efectivo del breakpoint activo es "Contener", el "Radio de las 
 #### Scenario: Encaje Cubrir sin cambios
 - **WHEN** el encaje es "Cubrir" con proporción fija
 - **THEN** el marco recorta la imagen y sus esquinas se redondean igual que antes del cambio
+
+### Requirement: Alineación hacia el borde exterior
+
+El valor "Hacia el borde exterior" SHALL equivaler a final si la imagen está a la derecha y a inicio si está a la izquierda en escritorio, y a centro en móvil.
+
+#### Scenario: Imagen reducida a la izquierda hacia el borde exterior
+- **WHEN** en escritorio el tamaño es 70 %, "Imagen en escritorio" es "A la izquierda" y la alineación es "Hacia el borde exterior"
+- **THEN** la imagen queda ubicada como con la alineación inicio: pegada al borde izquierdo de su columna en LTR
