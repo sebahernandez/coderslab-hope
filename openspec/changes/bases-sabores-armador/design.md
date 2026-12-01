@@ -118,8 +118,7 @@ se agrega un parámetro opcional `loading` al snippet del banner, y su alt omite
 ### D5. JS: la base como id y los datos leídos de la tarjeta
 
 `state.base` pasa a guardar el `data-id` seleccionado (default `"clasico"`). Un helper
-`selectedBaseEl()` devuelve la tarjeta activa, y de ella se leen el preview, el kind (para la
-insignia, que se muestra solo con `special` y reemplaza a `is-flavor-month`), el banner que hay que
+`selectedBaseEl()` devuelve la tarjeta activa, y de ella se leen el preview, el banner que hay que
 mostrar (el de la tarjeta o, si no tiene, el inicial) y la property `Base` (`data-cart-label`). Se
 eliminan `FLAVOR_NAME`, `FLAVOR_CUP_*`, `FLAVOR_IMAGE` y `FLAVOR_PREVIEWS` del root. En v2,
 `STEP_KEYS` incluye siempre `base`. El reinicio vuelve a `"clasico"`. La reinicialización por

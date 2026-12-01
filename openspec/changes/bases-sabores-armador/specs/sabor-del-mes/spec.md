@@ -117,8 +117,8 @@ del sabor mostrado. La imagen SHALL ajustarse al ancho del armador sin desbordar
 
 El armador de la Barquilla SHALL mostrar siempre, antes de los siropes, "Elige la base del helado"
 con las opciones definidas en la capacidad `bases-helado`, y encima el banner cuando corresponda. La
-Barquilla no tiene pasos: ambos bloques SHALL estar siempre visibles, sin numeración. Elegir un
-sabor especial SHALL mostrar la insignia "Sabor del mes" sobre la vista previa.
+Barquilla no tiene pasos: ambos bloques SHALL estar siempre visibles, sin numeración. La vista
+previa MUST NOT mostrar una insignia superpuesta al elegir un sabor especial.
 
 #### Scenario: Banner y base visibles en la Barquilla
 
@@ -140,7 +140,7 @@ sabor especial SHALL mostrar la insignia "Sabor del mes" sobre la vista previa.
 #### Scenario: Reiniciar la Barquilla
 
 - **WHEN** el cliente pulsa "Reiniciar" con "Alegría" seleccionada
-- **THEN** la base vuelve a "Griego clásico" y desaparece la insignia "Sabor del mes"
+- **THEN** la base vuelve a "Griego clásico" y la vista previa vuelve al cono clásico
 
 ### Requirement: Vista previa de la Barquilla con el sabor del mes
 
