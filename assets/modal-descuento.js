@@ -6,6 +6,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PHONE_CHARS = /^[0-9+\s()-]+$/;
 /** @type {Record<string, string>} Radio values mapped to the labels the endpoint expects. */
 const VISITOR_TYPE_LABELS = { local: 'Local', tourist: 'Turista' };
+const FIELD_NAMES = ['first_name', 'last_name', 'visitor_type', 'birthday', 'phone', 'email'];
+/** Response statuses whose JSON `error`/`message` is safe to show to the visitor. */
+const USER_FACING_STATUSES = [400, 409, 422];
 
 /**
  * Home discount modal. Opens after a configurable delay, remembers dismissals and
@@ -55,6 +58,10 @@ class ModalDescuento extends DialogComponent {
       const today = this.#today();
       const birthday = form.elements.namedItem('birthday');
       if (birthday instanceof HTMLInputElement) birthday.max = today;
+
+      // Re-check a field as soon as the visitor corrects it, so stale errors disappear.
+      form.addEventListener('input', this.#handleFieldEdit, { signal });
+      form.addEventListener('change', this.#handleFieldEdit, { signal });
     }
 
     if (this.#isDesignMode) {
@@ -126,7 +133,11 @@ class ModalDescuento extends DialogComponent {
         signal: this.#request.signal,
       });
 
-      if (!response.ok) throw new Error(`Unexpected status ${response.status}`);
+      if (!response.ok) {
+        const serverMessage = await this.#readServerError(response);
+        this.#showStatus(serverMessage || (this.dataset.errorMessage ?? ''));
+        return;
+      }
 
       this.#showSuccess(await this.#readCouponCode(response));
     } catch {
@@ -166,35 +177,83 @@ class ModalDescuento extends DialogComponent {
     /** @type {HTMLElement | undefined} */
     let firstInvalid;
 
-    const names = ['first_name', 'last_name', 'visitor_type', 'birthday', 'phone', 'email'];
-
-    for (const name of names) {
-      const controls = Array.from(form.querySelectorAll(`[name="${name}"]`)).filter(
-        (el) => el instanceof HTMLInputElement
-      );
-      const first = controls[0];
-      if (!first) continue;
-
-      const message = this.#fieldError(name, controls);
-      const errorEl = form.querySelector(`[data-error-for="${name}"]`);
-      if (errorEl instanceof HTMLElement) {
-        errorEl.textContent = message;
-        errorEl.hidden = message === '';
-      }
-
-      // Radios expose the error on the fieldset; other fields on the input itself.
-      const flagged = name === 'visitor_type' ? first.closest('fieldset') : first;
-      if (flagged) {
-        if (message) flagged.setAttribute('aria-invalid', 'true');
-        else flagged.removeAttribute('aria-invalid');
-      }
-
-      if (message && !firstInvalid) firstInvalid = first;
+    for (const name of FIELD_NAMES) {
+      const first = this.#validateField(form, name);
+      if (first && !firstInvalid) firstInvalid = first;
     }
 
     firstInvalid?.focus();
 
     return !firstInvalid;
+  }
+
+  /**
+   * Validates one field and syncs its message and invalid state.
+   *
+   * @param {HTMLFormElement} form
+   * @param {string} name
+   * @returns {HTMLInputElement | undefined} The first control when the field is invalid.
+   */
+  #validateField(form, name) {
+    const controls = Array.from(form.querySelectorAll(`[name="${name}"]`)).filter(
+      (el) => el instanceof HTMLInputElement
+    );
+    const first = controls[0];
+    if (!first) return undefined;
+
+    const message = this.#fieldError(name, controls);
+    const errorEl = form.querySelector(`[data-error-for="${name}"]`);
+    if (errorEl instanceof HTMLElement) {
+      errorEl.textContent = message;
+      errorEl.hidden = message === '';
+    }
+
+    // Radios expose the error on the fieldset; other fields on the input itself.
+    const flagged = name === 'visitor_type' ? first.closest('fieldset') : first;
+    if (flagged) {
+      if (message) flagged.setAttribute('aria-invalid', 'true');
+      else flagged.removeAttribute('aria-invalid');
+    }
+
+    return message ? first : undefined;
+  }
+
+  /**
+   * Re-validates an edited field only when it is already showing an error, so the visitor is
+   * not interrupted while typing for the first time. Also clears a stale submit error.
+   * @param {Event} event
+   */
+  #handleFieldEdit = (event) => {
+    const { target } = event;
+    if (!(target instanceof HTMLInputElement)) return;
+
+    const { form } = this.refs;
+    const name = target.name;
+    const flagged = name === 'visitor_type' ? target.closest('fieldset') : target;
+
+    if (FIELD_NAMES.includes(name) && flagged?.getAttribute('aria-invalid') === 'true') {
+      this.#validateField(form, name);
+    }
+
+    if (!this.refs.status.hidden) this.#showStatus('');
+  };
+
+  /**
+   * Reads a visitor-facing message from a 4xx JSON body (`error` or `message`). Server errors,
+   * authorization failures and unparsable bodies return '' so the generic message is used.
+   * @param {Response} response
+   * @returns {Promise<string>}
+   */
+  async #readServerError(response) {
+    if (!USER_FACING_STATUSES.includes(response.status)) return '';
+
+    try {
+      const data = await response.json();
+      const message = data?.error ?? data?.message;
+      return typeof message === 'string' ? message.trim() : '';
+    } catch {
+      return '';
+    }
   }
 
   /**
@@ -256,6 +315,8 @@ class ModalDescuento extends DialogComponent {
     const { status } = this.refs;
     status.textContent = message;
     status.hidden = message === '';
+    // On small screens the form scrolls; bring the alert into view so it is not missed.
+    if (message) status.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   /**
