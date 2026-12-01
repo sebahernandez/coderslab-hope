@@ -1,0 +1,913 @@
+{% comment %}
+  Section contract.
+  Home-only discount modal. Renders a centered <dialog> split in two equal columns: an image
+  (or a placeholder) and a lead-capture form (first name, last name, local/tourist, birthday,
+  phone, email and two independent, unchecked marketing consents). Below 750px the image
+  stacks on top of the form.
+  The `modal-descuento` custom element (assets/modal-descuento.js) opens it after a delay,
+  remembers dismissals/submissions in localStorage for the configured number of days and POSTs
+  the data as JSON to the merchant-configured https endpoint. Outside the theme editor the
+  component is not rendered when the endpoint is empty. In the editor the modal opens on
+  section select and closes on deselect.
+  @example
+  <!-- Added to templates/index.json only. In the editor: "Modal descuento" > set the endpoint URL, delay and frequency -->
+{% endcomment %}
+
+{%- liquid
+  assign s = section.settings
+  assign endpoint = s.endpoint_url | strip
+  assign render_modal = false
+  if endpoint != blank or request.design_mode
+    assign render_modal = true
+  endif
+  assign uid = section.id
+-%}
+
+{%- if render_modal -%}
+  <modal-descuento
+    class="modal-descuento"
+    data-endpoint="{{ endpoint | escape }}"
+    data-delay="{{ s.delay }}"
+    data-frequency-days="{{ s.frequency_days }}"
+    data-success-message="{{ s.success_message | escape }}"
+    data-error-message="{{ s.error_message | escape }}"
+    data-sending-label="{{ s.sending_label | escape }}"
+    data-msg-required="{{ s.validation_required | escape }}"
+    data-msg-email="{{ s.validation_email | escape }}"
+    data-msg-phone="{{ s.validation_phone | escape }}"
+    data-msg-date="{{ s.validation_date | escape }}"
+    data-section-id="{{ section.id }}"
+  >
+    <dialog
+      ref="dialog"
+      class="modal-descuento__dialog color-{{ s.color_scheme }}"
+      aria-labelledby="ModalDescuento-title-{{ uid }}"
+      scroll-lock
+    >
+      <button
+        type="button"
+        class="modal-descuento__close"
+        aria-label="{{ s.close_label | escape }}"
+        on:click="/closeDialog"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M3 3l10 10M13 3L3 13"></path>
+        </svg>
+      </button>
+
+      <div class="modal-descuento__layout">
+        <div class="modal-descuento__media">
+          {%- if s.image != blank -%}
+            {%- comment -%} Optional mobile art direction: below 750px the browser downloads only image_mobile. {%- endcomment -%}
+            <picture>
+              {%- if s.image_mobile != blank -%}
+                <source
+                  media="(max-width: 749px)"
+                  srcset="
+                    {{ s.image_mobile | image_url: width: 400 }} 400w,
+                    {{ s.image_mobile | image_url: width: 600 }} 600w,
+                    {{ s.image_mobile | image_url: width: 800 }} 800w,
+                    {{ s.image_mobile | image_url: width: 1000 }} 1000w,
+                    {{ s.image_mobile | image_url: width: 1200 }} 1200w
+                  "
+                  sizes="100vw"
+                  width="{{ s.image_mobile.width }}"
+                  height="{{ s.image_mobile.height }}"
+                >
+              {%- endif -%}
+              {%- comment -%}
+                Desktop image is served as the original upload (no width param), so the CDN
+                does not resize or re-encode it. Merchants upload it pre-optimized.
+              {%- endcomment -%}
+              <img
+                src="{{ s.image | image_url }}"
+                width="{{ s.image.width }}"
+                height="{{ s.image.height }}"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="modal-descuento__image"
+              >
+            </picture>
+          {%- elsif s.image_mobile != blank -%}
+            {%- comment -%}
+              Mobile image only applies below 750px; desktop keeps the placeholder.
+              The lazy image is display:none on desktop, so the browser does not fetch it there.
+            {%- endcomment -%}
+            {{
+              s.image_mobile
+              | image_url: width: 1200
+              | image_tag:
+                widths: '400, 600, 800, 1000, 1200',
+                sizes: '100vw',
+                loading: 'lazy',
+                alt: '',
+                class: 'modal-descuento__image modal-descuento__image--mobile-only'
+            }}
+            {{ 'lifestyle-1' | placeholder_svg_tag: 'modal-descuento__placeholder modal-descuento__placeholder--desktop-only' }}
+          {%- else -%}
+            {{ 'lifestyle-1' | placeholder_svg_tag: 'modal-descuento__placeholder' }}
+          {%- endif -%}
+        </div>
+
+        <div class="modal-descuento__content">
+          <div ref="formPanel" class="modal-descuento__panel">
+            <h2 id="ModalDescuento-title-{{ uid }}" class="modal-descuento__title">
+              {{- s.title | escape -}}
+            </h2>
+            {%- if s.subtitle != blank -%}
+              <p class="modal-descuento__subtitle">{{ s.subtitle | escape }}</p>
+            {%- endif -%}
+
+            {%- if endpoint == blank -%}
+              <p class="modal-descuento__notice" role="note">
+                Falta configurar la URL del endpoint. Este aviso solo se ve en el editor de temas.
+              </p>
+            {%- endif -%}
+
+            <form ref="form" class="modal-descuento__form" novalidate on:submit="/handleSubmit">
+              <div class="modal-descuento__row">
+                <div class="modal-descuento__field">
+                  <label for="ModalDescuento-first-name-{{ uid }}">{{ s.label_first_name | escape }}</label>
+                  <input
+                    id="ModalDescuento-first-name-{{ uid }}"
+                    class="field__input"
+                    type="text"
+                    name="first_name"
+                    autocomplete="given-name"
+                    required
+                    aria-describedby="ModalDescuento-first-name-error-{{ uid }}"
+                  >
+                  <p
+                    id="ModalDescuento-first-name-error-{{ uid }}"
+                    class="modal-descuento__error"
+                    data-error-for="first_name"
+                    hidden
+                  ></p>
+                </div>
+
+                <div class="modal-descuento__field">
+                  <label for="ModalDescuento-last-name-{{ uid }}">{{ s.label_last_name | escape }}</label>
+                  <input
+                    id="ModalDescuento-last-name-{{ uid }}"
+                    class="field__input"
+                    type="text"
+                    name="last_name"
+                    autocomplete="family-name"
+                    required
+                    aria-describedby="ModalDescuento-last-name-error-{{ uid }}"
+                  >
+                  <p
+                    id="ModalDescuento-last-name-error-{{ uid }}"
+                    class="modal-descuento__error"
+                    data-error-for="last_name"
+                    hidden
+                  ></p>
+                </div>
+              </div>
+
+              <fieldset
+                class="modal-descuento__field modal-descuento__fieldset"
+                aria-describedby="ModalDescuento-visitor-error-{{ uid }}"
+              >
+                <legend>{{ s.label_visitor_type | escape }}</legend>
+                <div class="modal-descuento__choices">
+                  <label class="modal-descuento__choice">
+                    <input type="radio" name="visitor_type" value="local" required>
+                    <span>{{ s.label_local | escape }}</span>
+                  </label>
+                  <label class="modal-descuento__choice">
+                    <input type="radio" name="visitor_type" value="tourist" required>
+                    <span>{{ s.label_tourist | escape }}</span>
+                  </label>
+                </div>
+                <p
+                  id="ModalDescuento-visitor-error-{{ uid }}"
+                  class="modal-descuento__error"
+                  data-error-for="visitor_type"
+                  hidden
+                ></p>
+              </fieldset>
+
+              <div class="modal-descuento__field">
+                <label for="ModalDescuento-birthday-{{ uid }}">{{ s.label_birthday | escape }}</label>
+                <input
+                  id="ModalDescuento-birthday-{{ uid }}"
+                  class="field__input"
+                  type="date"
+                  name="birthday"
+                  autocomplete="bday"
+                  min="1900-01-01"
+                  required
+                  aria-describedby="ModalDescuento-birthday-error-{{ uid }}"
+                >
+                <p
+                  id="ModalDescuento-birthday-error-{{ uid }}"
+                  class="modal-descuento__error"
+                  data-error-for="birthday"
+                  hidden
+                ></p>
+              </div>
+
+              <div class="modal-descuento__field">
+                <label for="ModalDescuento-phone-{{ uid }}">{{ s.label_phone | escape }}</label>
+                <input
+                  id="ModalDescuento-phone-{{ uid }}"
+                  class="field__input"
+                  type="tel"
+                  name="phone"
+                  autocomplete="tel"
+                  inputmode="tel"
+                  required
+                  aria-describedby="ModalDescuento-phone-error-{{ uid }}"
+                >
+                <p
+                  id="ModalDescuento-phone-error-{{ uid }}"
+                  class="modal-descuento__error"
+                  data-error-for="phone"
+                  hidden
+                ></p>
+              </div>
+
+              <div class="modal-descuento__field">
+                <label for="ModalDescuento-email-{{ uid }}">{{ s.label_email | escape }}</label>
+                <input
+                  id="ModalDescuento-email-{{ uid }}"
+                  class="field__input"
+                  type="email"
+                  name="email"
+                  autocomplete="email"
+                  required
+                  aria-describedby="ModalDescuento-email-error-{{ uid }}"
+                >
+                <p
+                  id="ModalDescuento-email-error-{{ uid }}"
+                  class="modal-descuento__error"
+                  data-error-for="email"
+                  hidden
+                ></p>
+              </div>
+
+              <div class="modal-descuento__consents">
+                <label class="modal-descuento__choice">
+                  <input type="checkbox" name="accepts_email_marketing" value="true">
+                  <span>{{ s.label_accepts_email | escape }}</span>
+                </label>
+                <label class="modal-descuento__choice">
+                  <input type="checkbox" name="accepts_sms_marketing" value="true">
+                  <span>{{ s.label_accepts_sms | escape }}</span>
+                </label>
+              </div>
+
+              {%- comment -%} Honeypot: hidden from people and assistive tech, bots tend to fill it. {%- endcomment -%}
+              <div class="modal-descuento__honeypot" aria-hidden="true">
+                <label for="ModalDescuento-company-{{ uid }}">Company</label>
+                <input
+                  id="ModalDescuento-company-{{ uid }}"
+                  type="text"
+                  name="company"
+                  tabindex="-1"
+                  autocomplete="off"
+                >
+              </div>
+
+              <p ref="status" class="modal-descuento__status" role="alert" hidden></p>
+
+              <button ref="submit" type="submit" class="button modal-descuento__submit">
+                {{- s.button_text | escape -}}
+              </button>
+            </form>
+          </div>
+
+          <div
+            ref="success"
+            class="modal-descuento__panel modal-descuento__success"
+            role="status"
+            aria-live="polite"
+            tabindex="-1"
+            hidden
+          >
+            <div ref="couponPanel" class="modal-descuento__coupon-panel" hidden>
+              <h2 class="modal-descuento__title">{{ s.success_title | escape }}</h2>
+              {%- if s.success_coupon_text != blank -%}
+                <p class="modal-descuento__subtitle">{{ s.success_coupon_text | escape }}</p>
+              {%- endif -%}
+              <div class="modal-descuento__coupon">
+                <code ref="couponCode" class="modal-descuento__coupon-code"></code>
+                <button
+                  ref="copyButton"
+                  type="button"
+                  class="button modal-descuento__copy"
+                  data-copy-label="{{ s.copy_label | escape }}"
+                  data-copied-label="{{ s.copied_label | escape }}"
+                  on:click="/handleCopy"
+                >
+                  {{- s.copy_label | escape -}}
+                </button>
+              </div>
+            </div>
+            <p ref="successMessage" class="modal-descuento__success-message" hidden></p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </modal-descuento>
+
+  <script src="{{ 'modal-descuento.js' | asset_url }}" type="module"></script>
+{%- endif -%}
+
+{% stylesheet %}
+  .modal-descuento__dialog {
+    --md-radius: var(--style-border-radius-popover, 16px);
+
+    padding: 0;
+    border: none;
+    border-radius: var(--md-radius);
+    box-shadow: var(--shadow-popover);
+    inline-size: min(900px, calc(100vw - 2 * var(--padding-md, 16px)));
+    max-inline-size: none;
+    max-block-size: min(90dvh, 760px);
+    margin: auto;
+    overflow: hidden;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  .modal-descuento__dialog:not([open]) {
+    display: none;
+  }
+
+  .modal-descuento__dialog::backdrop {
+    background: rgb(var(--color-shadow-rgb) / var(--opacity-50));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .modal-descuento__dialog[open] {
+      animation: modal-descuento-in var(--animation-speed) var(--animation-easing) both;
+    }
+
+    .modal-descuento__dialog.dialog-closing {
+      animation: modal-descuento-out var(--animation-speed) var(--animation-easing) both;
+    }
+  }
+
+  @keyframes modal-descuento-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+
+  @keyframes modal-descuento-out {
+    to {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+
+  .modal-descuento__close {
+    position: absolute;
+    inset-block-start: var(--padding-sm, 12px);
+    inset-inline-end: var(--padding-sm, 12px);
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgb(var(--color-border-rgb) / var(--opacity-30));
+  }
+
+  .modal-descuento__close:focus-visible,
+  .modal-descuento__submit:focus-visible,
+  .modal-descuento__choice input:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+
+  .modal-descuento__layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-block-size: inherit;
+    min-block-size: 0;
+  }
+
+  .modal-descuento__media {
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+    background-color: rgb(var(--color-foreground-rgb) / var(--opacity-5));
+  }
+
+  .modal-descuento__image,
+  .modal-descuento__placeholder {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .modal-descuento__placeholder {
+    fill: rgb(var(--color-foreground-rgb) / var(--opacity-30));
+  }
+
+  .modal-descuento__content {
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-block-size: min(90dvh, 760px);
+    overflow-y: auto;
+    padding: var(--padding-3xl, 32px);
+  }
+
+  .modal-descuento__panel {
+    display: grid;
+    gap: var(--gap-md, 16px);
+  }
+
+  .modal-descuento__panel[hidden] {
+    display: none;
+  }
+
+  .modal-descuento__title {
+    margin: 0;
+    padding-inline-end: 40px;
+    font-size: var(--font-size--2xl, 1.75rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-descuento__subtitle,
+  .modal-descuento__success {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-descuento__success {
+    padding-block: var(--padding-3xl, 32px);
+  }
+
+  .modal-descuento__success:focus {
+    outline: none;
+  }
+
+  .modal-descuento__coupon-panel {
+    display: grid;
+    gap: var(--gap-md, 16px);
+  }
+
+  .modal-descuento__success-message {
+    margin: 0;
+    font-size: var(--font-size--lg, 1.125rem);
+  }
+
+  .modal-descuento__coupon {
+    display: grid;
+    gap: var(--gap-sm, 12px);
+  }
+
+  .modal-descuento__coupon-code {
+    min-width: 0;
+    padding: var(--padding-sm, 12px) var(--padding-md, 16px);
+    border: 2px dashed var(--color-foreground);
+    border-radius: var(--style-border-radius-inputs, 8px);
+    font-family: inherit;
+    font-size: var(--font-size--xl, 1.5rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .modal-descuento__copy {
+    inline-size: 100%;
+    justify-items: center;
+    --text-align: center;
+    background-color: var(--color-primary-button-background);
+    color: var(--color-primary-button-text);
+  }
+
+  .modal-descuento__copy:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+
+  .modal-descuento__notice {
+    margin: 0;
+    padding: var(--padding-sm, 12px);
+    border-radius: var(--style-border-radius-inputs, 8px);
+    background-color: rgb(var(--color-foreground-rgb) / var(--opacity-8));
+    font-size: var(--font-size--sm, 0.875rem);
+  }
+
+  .modal-descuento__form {
+    display: grid;
+    gap: var(--gap-md, 16px);
+  }
+
+  .modal-descuento__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-md, 16px);
+  }
+
+  .modal-descuento__field {
+    display: grid;
+    gap: var(--gap-2xs, 4px);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .modal-descuento__field label,
+  .modal-descuento__field legend {
+    padding: 0;
+    font-size: var(--font-size--sm, 0.875rem);
+    color: rgb(var(--color-foreground-rgb) / var(--opacity-80));
+  }
+
+  .modal-descuento__field .field__input {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .modal-descuento__field [aria-invalid='true'] {
+    box-shadow: inset 0 0 0 1px var(--color-error);
+  }
+
+  .modal-descuento__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-lg, 24px);
+    padding-block-start: var(--padding-2xs, 4px);
+  }
+
+  .modal-descuento__consents {
+    display: grid;
+    gap: var(--gap-xs, 8px);
+  }
+
+  .modal-descuento__choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap-xs, 8px);
+    font-size: var(--font-size--sm, 0.875rem);
+    cursor: pointer;
+  }
+
+  .modal-descuento__choice input {
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+    margin: 0;
+    accent-color: var(--color-primary);
+  }
+
+  .modal-descuento__error,
+  .modal-descuento__status {
+    margin: 0;
+    font-size: var(--font-size--xs, 0.8125rem);
+    color: var(--color-error);
+  }
+
+  .modal-descuento__error[hidden],
+  .modal-descuento__status[hidden] {
+    display: none;
+  }
+
+  .modal-descuento__honeypot {
+    position: absolute;
+    inset-inline-start: -9999px;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  .modal-descuento__submit {
+    inline-size: 100%;
+    justify-items: center;
+    --text-align: center;
+    background-color: var(--color-primary-button-background);
+    color: var(--color-primary-button-text);
+  }
+
+  .modal-descuento__submit[disabled] {
+    opacity: var(--opacity-70);
+    cursor: progress;
+  }
+
+  .modal-descuento__submit[aria-busy='true']::after {
+    content: '';
+    display: inline-block;
+    inline-size: 1em;
+    block-size: 1em;
+    margin-inline-start: 0.6em;
+    vertical-align: -0.15em;
+    border: 2px solid currentcolor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: modal-descuento-spin 0.8s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-descuento__submit[aria-busy='true']::after {
+      animation: none;
+    }
+  }
+
+  @keyframes modal-descuento-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media screen and (min-width: 750px) {
+    .modal-descuento__image--mobile-only {
+      display: none;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .modal-descuento__placeholder--desktop-only {
+      display: none;
+    }
+
+    .modal-descuento__dialog {
+      inline-size: calc(100vw - 2 * var(--padding-md, 16px));
+      max-block-size: 90dvh;
+      overflow-y: auto;
+    }
+
+    .modal-descuento__layout {
+      grid-template-columns: 1fr;
+    }
+
+    .modal-descuento__media {
+      aspect-ratio: 16 / 9;
+    }
+
+    .modal-descuento__content {
+      max-block-size: none;
+      overflow-y: visible;
+      padding: var(--padding-xl, 24px) var(--padding-lg, 20px);
+    }
+
+    .modal-descuento__row {
+      grid-template-columns: 1fr;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Modal descuento",
+  "tag": "section",
+  "class": "modal-descuento-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Imagen"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Imagen",
+      "info": "Recomendado: 1200 × 1600 px (vertical 3:4). Si no eliges una, se muestra una imagen de ejemplo."
+    },
+    {
+      "type": "image_picker",
+      "id": "image_mobile",
+      "label": "Imagen móvil",
+      "info": "Opcional. Se muestra en pantallas de menos de 750 px. Recomendado: 1200 × 675 px (horizontal 16:9). Si está vacía, se usa la imagen principal recortada."
+    },
+    {
+      "type": "header",
+      "content": "Contenido"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Obtén un 10% de descuento en tu próxima compra"
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "Déjanos tus datos y te enviaremos tu cupón por correo."
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Texto del botón",
+      "default": "Quiero mi descuento"
+    },
+    {
+      "type": "text",
+      "id": "sending_label",
+      "label": "Texto del botón al enviar",
+      "default": "Enviando..."
+    },
+    {
+      "type": "text",
+      "id": "close_label",
+      "label": "Etiqueta accesible del botón de cierre",
+      "default": "Cerrar"
+    },
+    {
+      "type": "header",
+      "content": "Etiquetas del formulario"
+    },
+    {
+      "type": "text",
+      "id": "label_first_name",
+      "label": "Nombre",
+      "default": "Nombre"
+    },
+    {
+      "type": "text",
+      "id": "label_last_name",
+      "label": "Apellido",
+      "default": "Apellido"
+    },
+    {
+      "type": "text",
+      "id": "label_visitor_type",
+      "label": "Local o turista",
+      "default": "¿Local o turista?"
+    },
+    {
+      "type": "text",
+      "id": "label_local",
+      "label": "Opción Local",
+      "default": "Local"
+    },
+    {
+      "type": "text",
+      "id": "label_tourist",
+      "label": "Opción Turista",
+      "default": "Turista"
+    },
+    {
+      "type": "text",
+      "id": "label_birthday",
+      "label": "Fecha de cumpleaños",
+      "default": "Fecha de cumpleaños"
+    },
+    {
+      "type": "text",
+      "id": "label_phone",
+      "label": "Teléfono",
+      "default": "Teléfono"
+    },
+    {
+      "type": "text",
+      "id": "label_email",
+      "label": "Correo electrónico",
+      "default": "Correo electrónico"
+    },
+    {
+      "type": "text",
+      "id": "label_accepts_email",
+      "label": "Casilla de correo",
+      "default": "Quiero recibir información por correo"
+    },
+    {
+      "type": "text",
+      "id": "label_accepts_sms",
+      "label": "Casilla de SMS",
+      "default": "Quiero recibir información por SMS"
+    },
+    {
+      "type": "header",
+      "content": "Mensajes"
+    },
+    {
+      "type": "text",
+      "id": "success_title",
+      "label": "Título con cupón",
+      "default": "¡Felicidades, ya tienes tu descuento!"
+    },
+    {
+      "type": "text",
+      "id": "success_coupon_text",
+      "label": "Texto con cupón",
+      "default": "Usa este código en tu próxima compra:"
+    },
+    {
+      "type": "text",
+      "id": "copy_label",
+      "label": "Botón copiar",
+      "default": "Copiar código"
+    },
+    {
+      "type": "text",
+      "id": "copied_label",
+      "label": "Botón copiado",
+      "default": "¡Copiado!"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Mensaje de éxito sin cupón",
+      "info": "Se muestra si el endpoint responde bien pero no devuelve couponCode.",
+      "default": "¡Listo! Te enviaremos tu cupón a tu correo."
+    },
+    {
+      "type": "text",
+      "id": "error_message",
+      "label": "Mensaje de error",
+      "default": "No pudimos enviar tus datos. Inténtalo de nuevo."
+    },
+    {
+      "type": "text",
+      "id": "validation_required",
+      "label": "Error: campo obligatorio",
+      "default": "Completa este campo."
+    },
+    {
+      "type": "text",
+      "id": "validation_email",
+      "label": "Error: correo inválido",
+      "default": "Ingresa un correo válido."
+    },
+    {
+      "type": "text",
+      "id": "validation_phone",
+      "label": "Error: teléfono inválido",
+      "default": "Ingresa un teléfono válido."
+    },
+    {
+      "type": "text",
+      "id": "validation_date",
+      "label": "Error: fecha inválida",
+      "default": "Ingresa una fecha válida."
+    },
+    {
+      "type": "header",
+      "content": "Envío y frecuencia"
+    },
+    {
+      "type": "text",
+      "id": "endpoint_url",
+      "label": "URL del endpoint",
+      "default": "https://jsonplaceholder.typicode.com/posts",
+      "info": "Debe empezar con https:// y aceptar POST con JSON y CORS desde el dominio de la tienda. Si queda vacía, el modal no se muestra en la tienda."
+    },
+    {
+      "type": "range",
+      "id": "delay",
+      "label": "Retraso de apertura",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "s",
+      "default": 5
+    },
+    {
+      "type": "range",
+      "id": "frequency_days",
+      "label": "Frecuencia de aparición",
+      "info": "Días sin volver a mostrarlo después de cerrarlo sin enviar.",
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "unit": "d",
+      "default": 7
+    },
+    {
+      "type": "header",
+      "content": "Color"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Esquema de color",
+      "default": "scheme-1"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Modal descuento"
+    }
+  ]
+}
+{% endschema %}
