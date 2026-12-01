@@ -118,6 +118,7 @@
   "helado": {
     "id": {{ p_helado.id }},
     "handle": {{ p_helado.handle | json }},
+    "title": {{ p_helado.title | json }},
     "variants": [
       {%- for v in p_helado.variants -%}
         {"id": {{ v.id }}, "option1": {{ v.option1 | json }}, "option2": {{ v.option2 | json }}, "price": {{ v.price }}, "price_formatted": {{ v.price | money | strip_html | json }}, "available": {{ v.available }} }{%- unless forloop.last -%},{%- endunless -%}
