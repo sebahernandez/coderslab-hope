@@ -380,11 +380,6 @@
         b.classList.toggle("is-active", active);
         b.setAttribute("aria-pressed", String(active));
       });
-      // Insignia sobre la vista previa: solo con un sabor especial elegido.
-      var isSpecial = !!baseCard && baseCard.dataset.kind === "special";
-      var badgeEl = $("[data-flavor-badge]");
-      if (badgeEl && isSpecial && baseCard.dataset.badge) badgeEl.textContent = baseCard.dataset.badge;
-      root.classList.toggle("has-base-badge", isSpecial && !!baseCard.dataset.badge);
       syncBaseBanners();
       $$("[data-group='syrup'] .hopecfg__choice").forEach(function (b) {
         var active = state.syrup === b.dataset.id;

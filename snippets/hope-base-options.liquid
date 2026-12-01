@@ -10,8 +10,8 @@
 
   Each card is a `button[aria-pressed]` that describes itself for the JS:
   data-id (clasico | sin-azucar | mo-<handle>), data-kind (permanent | base | special),
-  data-cart-label, data-cup-asset / data-cup-url (blank = product base image),
-  data-badge (preview badge text, only for special) and data-banner (id of its banner).
+  data-cart-label, data-cup-asset / data-cup-url (blank = product base image) and
+  data-banner (id of its banner).
   Banners live in `[data-base-banner="<id>"]` wrappers; only the first one is visible
   and eager, the JS toggles the rest.
 
@@ -93,7 +93,6 @@
     assign card_thumb = ''
     assign card_asset = ''
     assign card_url = ''
-    assign card_badge = ''
     assign card_banner = ''
     assign card_entry = nil
     assign entry_previews = nil
@@ -145,7 +144,6 @@
         assign card_kind = 'base'
       else
         assign card_kind = 'special'
-        assign card_badge = card_entry.etiqueta_insignia.value | default: 'Sabor del mes'
         assign card_sub = card_sub | default: 'Sabor especial · Edición limitada'
       endif
 
@@ -218,7 +216,6 @@
       data-cart-label="{{ card_label | escape }}"
       data-cup-asset="{{ card_asset | escape }}"
       data-cup-url="{{ card_url | escape }}"
-      data-badge="{{ card_badge | escape }}"
       {%- if card_banner != blank %}
       data-banner="{{ card_banner | escape }}"
       {%- endif %}
