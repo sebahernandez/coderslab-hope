@@ -550,6 +550,7 @@
 
   .modal-descuento__field {
     display: grid;
+    align-content: start;
     gap: var(--gap-2xs, 4px);
     min-inline-size: 0;
     margin: 0;
@@ -561,34 +562,99 @@
   .modal-descuento__field legend {
     padding: 0;
     font-size: var(--font-size--sm, 0.875rem);
-    color: rgb(var(--color-foreground-rgb) / var(--opacity-80));
+    font-weight: 500;
+    color: var(--color-foreground);
   }
 
+  /* Checkout-style inputs: white surface, hairline border, crisp focus ring. */
   .modal-descuento__field .field__input {
+    --md-input-border: rgb(var(--color-foreground-rgb) / var(--opacity-20));
     inline-size: 100%;
     min-inline-size: 0;
-    box-shadow: inset 0 0 0 1.5px rgb(var(--color-foreground-rgb) / var(--opacity-40));
-    background-color: rgb(var(--color-foreground-rgb) / var(--opacity-5));
+    min-block-size: 46px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 16px;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    box-shadow: inset 0 0 0 1px var(--md-input-border);
+    transition: box-shadow var(--animation-speed, 0.2s) ease;
   }
 
-  .modal-descuento__field .field__input:is(:hover, :focus) {
-    box-shadow: inset 0 0 0 1.5px rgb(var(--color-foreground-rgb) / var(--opacity-70));
-    background-color: rgb(var(--color-foreground-rgb) / var(--opacity-8));
+  .modal-descuento__field .field__input::placeholder {
+    color: rgb(var(--color-foreground-rgb) / var(--opacity-50));
   }
 
-  .modal-descuento__field .field__input:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--color-foreground);
+  .modal-descuento__field .field__input:hover {
+    --md-input-border: rgb(var(--color-foreground-rgb) / var(--opacity-40));
+    background-color: var(--color-background);
+  }
+
+  .modal-descuento__field .field__input:focus {
+    background-color: var(--color-background);
+    box-shadow:
+      inset 0 0 0 1px var(--color-foreground),
+      0 0 0 1px var(--color-foreground);
   }
 
   .modal-descuento__field .field__input[aria-invalid='true'] {
-    box-shadow: inset 0 0 0 2px var(--color-error);
-    background-color: color-mix(in srgb, var(--color-error) 6%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--color-error),
+      0 0 0 1px var(--color-error);
+  }
+
+  /* Custom radios and checkboxes that follow the active color scheme. */
+  .modal-descuento__choice input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    margin: 1px 0 0;
+    border: 1px solid rgb(var(--color-foreground-rgb) / var(--opacity-30));
+    background-color: var(--color-background);
+    cursor: pointer;
+    transition:
+      border-color var(--animation-speed, 0.2s) ease,
+      box-shadow var(--animation-speed, 0.2s) ease;
+  }
+
+  .modal-descuento__choice input[type='radio'] {
+    border-radius: 50%;
+  }
+
+  .modal-descuento__choice input[type='checkbox'] {
+    border-radius: 4px;
+  }
+
+  .modal-descuento__choice input:hover {
+    border-color: rgb(var(--color-foreground-rgb) / var(--opacity-60));
+  }
+
+  .modal-descuento__choice input[type='radio']:checked {
+    border-color: var(--color-foreground);
+    box-shadow: inset 0 0 0 4px var(--color-background), inset 0 0 0 9px var(--color-foreground);
+  }
+
+  .modal-descuento__choice input[type='checkbox']:checked {
+    border-color: var(--color-foreground);
+    background-color: var(--color-foreground);
+  }
+
+  .modal-descuento__choice input[type='checkbox']:checked::after {
+    content: '';
+    inline-size: 5px;
+    block-size: 9px;
+    margin-block-start: -2px;
+    border: solid var(--color-background);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
   }
 
   .modal-descuento__field[aria-invalid='true'] .modal-descuento__choice input {
-    outline: 2px solid var(--color-error);
-    outline-offset: 1px;
-    border-radius: 50%;
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 1px var(--color-error);
   }
 
   .modal-descuento__choices {
@@ -609,14 +675,6 @@
     gap: var(--gap-xs, 8px);
     font-size: var(--font-size--sm, 0.875rem);
     cursor: pointer;
-  }
-
-  .modal-descuento__choice input {
-    flex: none;
-    inline-size: 20px;
-    block-size: 20px;
-    margin: 0;
-    accent-color: var(--color-primary);
   }
 
   .modal-descuento__error,
