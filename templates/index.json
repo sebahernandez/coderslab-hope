@@ -858,7 +858,7 @@
         "image_mobile": "shopify://shop_images/promo-movil.webp",
         "endpoint_url": "https://club.rosettamarketgroup.com/api/v1/formularios/registro-qr-10-hope/suscripciones",
         "success_message": "¡Listo! Te enviaremos tu cupón a tu correo.",
-        "delay": 2,
+        "delay": 1,
         "frequency_days": 7,
         "color_scheme": "scheme-1"
       }
