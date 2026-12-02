@@ -33,6 +33,37 @@
 </div>
 
 {% stylesheet %}
+  /* Align footer content with the navbar content (logo / icons). The inset is
+     published on :root by sections/header.liquid; the divider keeps the full
+     navbar-island width. Falls back to 0 when the glass navbar is off.
+     Mobile: the navbar island ignores the page margin while the footer keeps it,
+     so the page margin is subtracted from the published mobile inset. */
+  footer .section-content-wrapper > :not(.divider) {
+    box-sizing: border-box;
+    padding-inline: max(
+      0px,
+      calc(var(--hope-nav-inset-inline-mobile, var(--page-margin, 0px)) - var(--page-margin, 0px))
+    );
+  }
+
+  /* Mobile: stretch the divider to the navbar island edges. */
+  footer .section-content-wrapper > .divider {
+    margin-inline: min(
+      0px,
+      calc(var(--hope-navbar-gutter-mobile, var(--page-margin, 0px)) - var(--page-margin, 0px))
+    );
+  }
+
+  @media screen and (min-width: 750px) {
+    footer .section-content-wrapper > :not(.divider) {
+      padding-inline: var(--hope-nav-inset-inline, 0px);
+    }
+
+    footer .section-content-wrapper > .divider {
+      margin-inline: 0;
+    }
+  }
+
   footer .group-block-content:has(> .hope-payment-method) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, max-content));

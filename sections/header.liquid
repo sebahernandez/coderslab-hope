@@ -222,9 +222,20 @@
 %}
 
 {%- if section.settings.enable_glass_header and transparent == blank -%}
-  {% comment %} Publishes the mobile glass gutter so page components (e.g. .hopecfg) can align with the navbar. {% endcomment %}
+  {% comment %}
+    Publishes the navbar gutters so page components (e.g. .hopecfg, footer) can align with it.
+    --hope-nav-inset-inline*: distance from the page-width edge to the navbar content (logo / icons).
+  {% endcomment %}
   {% style %}
-    :root { --hope-navbar-gutter-mobile: {{ section.settings.glass_float_margin }}px; }
+    :root {
+      --hope-navbar-gutter-mobile: {{ section.settings.glass_float_margin }}px;
+      --hope-nav-inset-inline-mobile: calc({{ section.settings.glass_float_margin }}px + var(--padding-sm));
+      {%- if section.settings.custom_spacing %}
+        --hope-nav-inset-inline: {{ section.settings['margin-inline'] | plus: section.settings['padding-inline'] }}px;
+      {%- else %}
+        --hope-nav-inset-inline: var(--padding-xl);
+      {%- endif %}
+    }
   {% endstyle %}
 {%- endif -%}
 
