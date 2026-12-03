@@ -119,6 +119,25 @@
           {%- endif -%}
         </div>
 
+        {%- liquid
+          # Success banner: prefers the 16:9 mobile image so the compact card is not a crop of the tall desktop art.
+          assign success_image = s.image_mobile | default: s.image
+        -%}
+        {%- if success_image != blank -%}
+          <div class="modal-descuento__success-media">
+            {{
+              success_image
+              | image_url: width: 1200
+              | image_tag:
+                widths: '400, 600, 800, 1040, 1200',
+                sizes: '(min-width: 750px) 520px, 100vw',
+                loading: 'lazy',
+                alt: '',
+                class: 'modal-descuento__success-image'
+            }}
+          </div>
+        {%- endif -%}
+
         <div class="modal-descuento__content">
           <div ref="formPanel" class="modal-descuento__panel">
             <h2 id="ModalDescuento-title-{{ uid }}" class="modal-descuento__title">
@@ -453,7 +472,7 @@
     outline: none;
   }
 
-  /* Success state: drop the image so the dialog height fits the message, padded only by the content. */
+  /* Success state: a compact card with a 16:9 banner on top and the message below; height follows the content. */
   .modal-descuento[data-state='success'] .modal-descuento__dialog {
     inline-size: min(520px, calc(100vw - 2 * var(--padding-md, 16px)));
   }
@@ -464,6 +483,25 @@
 
   .modal-descuento[data-state='success'] .modal-descuento__media {
     display: none;
+  }
+
+  .modal-descuento__success-media {
+    display: none;
+    aspect-ratio: 16 / 9;
+    min-inline-size: 0;
+    overflow: hidden;
+    background-color: rgb(var(--color-foreground-rgb) / var(--opacity-5));
+  }
+
+  .modal-descuento[data-state='success'] .modal-descuento__success-media {
+    display: block;
+  }
+
+  .modal-descuento__success-image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
   }
 
   .modal-descuento__notice {
