@@ -315,8 +315,33 @@
             tabindex="-1"
             hidden
           >
-            <h2 class="modal-descuento__title">{{ s.success_title | escape }}</h2>
-            <p class="modal-descuento__subtitle">{{ s.success_message | escape }}</p>
+            {%- comment -%}
+              [nombre] and [email] are filled in by modal-descuento.js with the submitted values (as text).
+            {%- endcomment -%}
+            {%- if s.success_eyebrow != blank -%}
+              <p class="modal-descuento__success-eyebrow" style="--md-eyebrow-color: {{ s.success_eyebrow_color }};">
+                {{-
+                  s.success_eyebrow
+                  | escape
+                  | replace: '[nombre]', '<span ref="successName[]"></span>'
+                -}}
+              </p>
+            {%- endif -%}
+            <h2 class="modal-descuento__success-title">{{ s.success_title | escape }}</h2>
+            {%- if s.success_message != blank -%}
+              <p class="modal-descuento__success-text">
+                {{-
+                  s.success_message
+                  | escape
+                  | replace: '[email]', '<strong ref="successEmail[]" class="modal-descuento__success-email"></strong>'
+                -}}
+              </p>
+            {%- endif -%}
+            {%- if s.success_button != blank -%}
+              <button type="button" class="button modal-descuento__success-button" on:click="/closeDialog">
+                {{- s.success_button | escape -}}
+              </button>
+            {%- endif -%}
           </div>
         </div>
       </div>
@@ -461,7 +486,53 @@
 
   .modal-descuento__success {
     display: grid;
+    justify-items: center;
     gap: var(--gap-sm, 12px);
+    text-align: center;
+  }
+
+  .modal-descuento__success-eyebrow {
+    margin: 0;
+    color: var(--md-eyebrow-color, var(--color-primary));
+    font-size: var(--font-size--sm, 0.875rem);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-descuento__success-title {
+    margin: 0;
+    font-size: var(--font-size--3xl, 2.25rem);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-descuento__success-text {
+    margin: 0;
+    max-inline-size: 42ch;
+    color: rgb(var(--color-foreground-rgb) / var(--opacity-70));
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-descuento__success-email {
+    color: var(--color-foreground);
+    font-weight: 700;
+  }
+
+  .modal-descuento__success-button {
+    margin-block-start: var(--gap-sm, 12px);
+    min-inline-size: 180px;
+    justify-items: center;
+    --text-align: center;
+    background-color: var(--color-primary-button-background);
+    color: var(--color-primary-button-text);
+  }
+
+  .modal-descuento__success-button:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
   }
 
   .modal-descuento__success[hidden] {
@@ -886,15 +957,36 @@
     },
     {
       "type": "text",
-      "id": "success_title",
-      "label": "Título de éxito",
-      "default": "¡Gracias por registrarte!"
+      "id": "success_eyebrow",
+      "label": "Saludo de éxito",
+      "info": "[nombre] se reemplaza por el nombre ingresado.",
+      "default": "¡Gracias, [nombre]!"
+    },
+    {
+      "type": "color",
+      "id": "success_eyebrow_color",
+      "label": "Color del saludo",
+      "default": "#E879C6"
     },
     {
       "type": "text",
+      "id": "success_title",
+      "label": "Título de éxito",
+      "default": "Revisa tu correo"
+    },
+    {
+      "type": "textarea",
       "id": "success_message",
       "label": "Mensaje de éxito",
-      "default": "Recibirás tu cupón de descuento en tu correo electrónico."
+      "info": "[email] se reemplaza por el correo ingresado, en negrita.",
+      "default": "Tu cupón de 10% de descuento será enviado a [email]. Es válido por 5 días. Si no lo ves en unos minutos, revisa tu carpeta de spam."
+    },
+    {
+      "type": "text",
+      "id": "success_button",
+      "label": "Botón de éxito",
+      "info": "Cierra el modal. Déjalo vacío para ocultarlo.",
+      "default": "Entendido"
     },
     {
       "type": "text",

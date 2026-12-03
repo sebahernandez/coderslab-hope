@@ -19,6 +19,8 @@ const USER_FACING_STATUSES = [400, 409, 422];
  * @property {HTMLFormElement} form – The lead form.
  * @property {HTMLElement} formPanel – Panel wrapping the form, hidden after success.
  * @property {HTMLElement} success – Live region that wraps the success content.
+ * @property {HTMLElement[]} [successName] – Placeholders filled with the submitted first name.
+ * @property {HTMLElement[]} [successEmail] – Placeholders filled with the submitted email.
  * @property {HTMLElement} status – Alert region for submit errors.
  * @property {HTMLButtonElement} submit – The submit button.
  *
@@ -101,7 +103,7 @@ class ModalDescuento extends DialogComponent {
     // Honeypot: pretend success without sending anything.
     const honeypot = form.elements.namedItem('company');
     if (honeypot instanceof HTMLInputElement && honeypot.value.trim() !== '') {
-      this.#showSuccess();
+      this.#showSuccess(form);
       return;
     }
 
@@ -131,7 +133,7 @@ class ModalDescuento extends DialogComponent {
         return;
       }
 
-      this.#showSuccess();
+      this.#showSuccess(form);
     } catch {
       this.#showStatus(this.dataset.errorMessage ?? '');
     } finally {
@@ -312,11 +314,18 @@ class ModalDescuento extends DialogComponent {
   }
 
   /**
-   * Hides the form and confirms that the discount code will arrive by email.
-   * Neither the code nor the visitor's email is shown on screen.
+   * Hides the form and confirms that the coupon will arrive by email. The coupon itself is never
+   * shown; the visitor's first name and email are written as text into the success placeholders.
+   * @param {HTMLFormElement} form
    */
-  #showSuccess() {
-    const { formPanel, success } = this.refs;
+  #showSuccess(form) {
+    const { formPanel, success, successName = [], successEmail = [] } = this.refs;
+    const data = new FormData(form);
+    const firstName = String(data.get('first_name') ?? '').trim();
+    const email = String(data.get('email') ?? '').trim();
+
+    for (const el of successName) el.textContent = firstName;
+    for (const el of successEmail) el.textContent = email;
 
     this.#submitted = true;
     this.#writeStorage('submitted');
