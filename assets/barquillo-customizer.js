@@ -1,7 +1,7 @@
 /**
  * barquillo-customizer.js — Configurador del Barquillo ("Crea tu Barquillo")
  *
- * Clon mínimo de hope-customizer-v2.js (misma vista previa, sin burbuja "+1"; aviso de
+ * Clon mínimo de hope-customizer-v2.js (misma vista previa con burbuja "+1", aviso de
  * disponibilidad y pipeline de carrito), sin tamaño ni toppings.
  *
  * Reglas de negocio:
@@ -18,6 +18,9 @@
  *    la foto de esa base con el sirope elegido o, sin ella, el cono de la base solo. Las
  *    bases permanentes (o sin fotos) usan el cono clásico. La base no cambia precio ni
  *    variante; va en la property "Base" de la línea (data-cart-label de la tarjeta).
+ *  - Burbuja "+1": con un sirope elegido, su miniatura aparece junto al cono (a su derecha,
+ *    sin taparlo) con la insignia "+1", en cualquier base. El JS expone la caja de la imagen
+ *    en variables CSS de #hope-bubbles y el CSS de la sección calcula la posición.
  *
  * Es idempotente y solo actúa sobre raíces [data-hopecfg-barq] (así el JS global
  * toppings-customizer.js, que inicializa sobre [data-hopecfg], no la captura).
@@ -295,6 +298,39 @@
       showPreviewSrc(url);
     }
 
+    // ---- Burbuja "+1" del sirope elegido (junto al cono) ----
+    // Copia la caja renderizada de la imagen (relativa al escenario) en variables CSS de la
+    // capa; el CSS de la sección ubica la burbuja a la derecha del borde del cono.
+    function placeBubbleLayer() {
+      var layer = $("#hope-bubbles");
+      var cup = $("#product-preview");
+      var stage = cup ? cup.closest(".hopecfg__stage") : null;
+      if (!layer || !stage) return;
+      var s = stage.getBoundingClientRect();
+      var c = cup.getBoundingClientRect();
+      if (!c.width || !c.height) return;
+      layer.style.setProperty("--barq-cup-x", (c.left - s.left) + "px");
+      layer.style.setProperty("--barq-cup-y", (c.top - s.top) + "px");
+      layer.style.setProperty("--barq-cup-w", c.width + "px");
+      layer.style.setProperty("--barq-cup-h", c.height + "px");
+    }
+
+    function renderBubble() {
+      var layer = $("#hope-bubbles");
+      if (!layer) return;
+      if (!state.syrup) { layer.innerHTML = ""; return; }
+      var label = escapeHtml(readLabel(state.syrup));
+      var img = readImage(state.syrup);
+      var inner = img
+        ? '<img class="hope2__bubble-img" src="' + escapeHtml(img) + '" alt="" loading="lazy">'
+        : '<span class="hope2__bubble-emoji">' + escapeHtml(readEmoji(state.syrup)) + "</span>";
+      layer.innerHTML =
+        '<span class="hope2__bubble is-last" title="' + label + '">' +
+        inner +
+        '<span class="hope2__bubble-badge">+1</span>' +
+        "</span>";
+    }
+
     // ---- Mini-stack bajo la vista previa ----
     function renderStack() {
       var stack = $("#hope-stack");
@@ -389,6 +425,8 @@
       });
       renderChipPrices();
       setPreview(state.syrup);
+      placeBubbleLayer();
+      renderBubble();
       renderStack();
       updatePrice();
     }
@@ -560,10 +598,17 @@
 
     // ---- Arranque: controlador de la vista previa ----
     var cupEl = $("#product-preview");
+    var cupResizeObserver = null;
     if (cupEl) {
       var stageEl = cupEl.closest(".hopecfg__stage");
       previewCtl = window.HopePreview && stageEl ? window.HopePreview.create(stageEl, cupEl) : null;
       if (!cupEl.getAttribute("src") && BASE_IMAGE) showPreviewSrc(BASE_IMAGE);
+      // La caja de la imagen cambia con el ancho de pantalla y al cargar cada foto.
+      cupEl.addEventListener("load", placeBubbleLayer, { signal: lifecycle.signal });
+      if (typeof ResizeObserver === "function") {
+        cupResizeObserver = new ResizeObserver(placeBubbleLayer);
+        cupResizeObserver.observe(cupEl);
+      }
     }
     render();
     syncDeliveryAvailability();
@@ -574,6 +619,7 @@
       clearTimeout(toastTimer);
       clearTimeout(flyTimer);
       if (cartAbort) cartAbort.abort();
+      if (cupResizeObserver) cupResizeObserver.disconnect();
       lifecycle.abort();
     }
 
