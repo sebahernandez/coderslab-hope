@@ -14,6 +14,8 @@
   Cada item puede traer `imagen_barquillo` (URL de la foto del cono con ese sirope); la
   sección expone el mapa { id: url } en [data-barq-syrup-previews] y el JS cambia la imagen
   principal al elegir un sirope (sin campo, se mantiene la imagen base).
+  Con un sirope elegido, el JS pinta en #hope-bubbles su miniatura como burbuja "+1" junto al
+  cono (a su derecha, sin taparlo), en cualquier base.
   Usa data-hopecfg-barq (nunca data-hopecfg ni data-hopecfg-v2) para que ni
   toppings-customizer.js ni hope-customizer-v2.js inicialicen esta raíz.
   @example
@@ -112,6 +114,7 @@
           alt="{{ p_barq.title | default: shop.name | escape }}"
           decoding="async"
         >
+        <div id="hope-bubbles" class="hope2__bubbles" aria-hidden="true"></div>
         {% render 'hope-preview-status' %}
       </div>
     </section>
@@ -255,6 +258,36 @@
      quita ancho al nombre y repite el encabezado y el desglose del total. */
   .hopecfg--barquillo .hope2__set-grid .hopecfg__chip-price {
     display: none;
+  }
+
+  /* Burbuja "+1" del sirope: decorativa, pegada a la derecha del cono sin taparlo.
+     Las fotos del cono comparten encuadre: la silueta termina al ~79% del ancho de la imagen.
+     --barq-cup-* (caja de la imagen en el escenario) los fija el JS. Usa left/top físicos a
+     propósito: la foto no se refleja en RTL, así que la burbuja sigue el borde real del cono. */
+  .hopecfg--barquillo .hope2__bubble {
+    left: calc(var(--barq-cup-x, 50%) + var(--barq-cup-w, 0px) * 0.79 + var(--barq-bubble-gap, 0.75rem));
+    top: calc(var(--barq-cup-y, 0px) + var(--barq-cup-h, 0px) * 0.12);
+    transform: none;
+    animation-name: barq-bubble-pop;
+    pointer-events: none;
+    cursor: default;
+  }
+
+  @media (max-width: 1023px) {
+    .hopecfg--barquillo .hope2__bubble {
+      --barq-bubble-gap: 0.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hopecfg--barquillo .hope2__bubble {
+      animation: none;
+    }
+  }
+
+  @keyframes barq-bubble-pop {
+    0% { opacity: 0; transform: scale(0.4); }
+    100% { opacity: 1; transform: scale(1); }
   }
 {% endstylesheet %}
 
