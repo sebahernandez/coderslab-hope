@@ -19,7 +19,6 @@ const USER_FACING_STATUSES = [400, 409, 422];
  * @property {HTMLFormElement} form – The lead form.
  * @property {HTMLElement} formPanel – Panel wrapping the form, hidden after success.
  * @property {HTMLElement} success – Live region that wraps the success content.
- * @property {HTMLElement} successEmail – Shows the email address the code will be sent to.
  * @property {HTMLElement} status – Alert region for submit errors.
  * @property {HTMLButtonElement} submit – The submit button.
  *
@@ -102,7 +101,7 @@ class ModalDescuento extends DialogComponent {
     // Honeypot: pretend success without sending anything.
     const honeypot = form.elements.namedItem('company');
     if (honeypot instanceof HTMLInputElement && honeypot.value.trim() !== '') {
-      this.#showSuccess(form);
+      this.#showSuccess();
       return;
     }
 
@@ -132,7 +131,7 @@ class ModalDescuento extends DialogComponent {
         return;
       }
 
-      this.#showSuccess(form);
+      this.#showSuccess();
     } catch {
       this.#showStatus(this.dataset.errorMessage ?? '');
     } finally {
@@ -313,21 +312,16 @@ class ModalDescuento extends DialogComponent {
   }
 
   /**
-   * Hides the form and confirms that the discount code will be emailed to the address entered.
-   * The code itself is never shown on screen.
-   * @param {HTMLFormElement} form
+   * Hides the form and confirms that the discount code will arrive by email.
+   * Neither the code nor the visitor's email is shown on screen.
    */
-  #showSuccess(form) {
-    const { formPanel, success, successEmail } = this.refs;
+  #showSuccess() {
+    const { formPanel, success } = this.refs;
 
     this.#submitted = true;
     this.#writeStorage('submitted');
 
-    const email = form.elements.namedItem('email');
-    if (successEmail) {
-      successEmail.textContent = email instanceof HTMLInputElement ? email.value.trim() : '';
-    }
-
+    this.dataset.state = 'success';
     formPanel.hidden = true;
     success.hidden = false;
     success.focus();

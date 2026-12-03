@@ -297,10 +297,7 @@
             hidden
           >
             <h2 class="modal-descuento__title">{{ s.success_title | escape }}</h2>
-            <p class="modal-descuento__subtitle">
-              {{ s.success_message | escape }}
-              <strong ref="successEmail" class="modal-descuento__success-email"></strong>
-            </p>
+            <p class="modal-descuento__subtitle">{{ s.success_message | escape }}</p>
           </div>
         </div>
       </div>
@@ -445,32 +442,27 @@
 
   .modal-descuento__success {
     display: grid;
-    align-content: center;
-    gap: var(--gap-md, 16px);
-    padding-block: var(--padding-3xl, 32px);
+    gap: var(--gap-sm, 12px);
   }
 
   .modal-descuento__success[hidden] {
     display: none;
   }
 
-  @media (min-width: 750px) {
-    .modal-descuento__success {
-      min-block-size: min(420px, 70dvh);
-    }
-  }
-
   .modal-descuento__success:focus {
     outline: none;
   }
 
-  .modal-descuento__success-email {
-    display: block;
-    margin-block-start: var(--gap-2xs, 4px);
-    overflow-wrap: anywhere;
+  /* Success state: drop the image so the dialog height fits the message, padded only by the content. */
+  .modal-descuento[data-state='success'] .modal-descuento__dialog {
+    inline-size: min(520px, calc(100vw - 2 * var(--padding-md, 16px)));
   }
 
-  .modal-descuento__success-email:empty {
+  .modal-descuento[data-state='success'] .modal-descuento__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-descuento[data-state='success'] .modal-descuento__media {
     display: none;
   }
 
@@ -864,8 +856,7 @@
       "type": "text",
       "id": "success_message",
       "label": "Mensaje de éxito",
-      "info": "Se muestra tras enviar el formulario, seguido del correo ingresado.",
-      "default": "Tu código de descuento será enviado a tu correo electrónico:"
+      "default": "Recibirás tu cupón de descuento en tu correo electrónico."
     },
     {
       "type": "text",
