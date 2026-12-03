@@ -1,16 +1,28 @@
 
 
+{%- liquid
+  assign content_alignment = block.settings.content_alignment | default: 'left'
+-%}
 <div
-  class="email-signup-block size-style spacing-style"
+  class="email-signup-block email-signup-block--{{ content_alignment }} size-style spacing-style"
   style="{% render 'size-style', settings: block.settings %}{% render 'spacing-style', settings: block.settings %}"
   {{ block.shopify_attributes }}
 >
-
-     {%- if block.settings.title != blank -%}
-        <h3 class="email-signup__title {{ block.settings.title_type_preset }}" style="{{ block.settings.title_font_size }}">
-          {{ block.settings.title }}
+  {%- if block.settings.title != blank or block.settings.text != blank -%}
+    <div class="email-signup__header">
+      {%- if block.settings.title != blank -%}
+        <h3
+          class="email-signup__title {{ block.settings.title_type_preset }}"
+          style="font-size: {{ block.settings.title_font_size }}px;"
+        >
+          {{ block.settings.title | escape }}
         </h3>
       {%- endif -%}
+      {%- if block.settings.text != blank -%}
+        <div class="email-signup__text rte">{{ block.settings.text }}</div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
 
     {%- form 'customer', class: 'email-signup__form spacing-style' %}
       <div
@@ -51,7 +63,22 @@
         {% endif %}
       >
         {% if block.settings.display_type == 'text' %}
-          {{ block.settings.label }}
+          <span class="email-signup__button-label">{{ block.settings.label | escape }}</span>
+          {%- if block.settings.integrated_button
+            and block.settings.border_style != 'underline'
+            and block.settings.style_class != 'button-unstyled'
+          -%}
+            {%- # Compact arrow shown on narrow screens; the visible label stays the accessible name. -%}
+            <svg
+              viewBox="0 0 20 20"
+              xmlns="http://www.w3.org/2000/svg"
+              focusable="false"
+              aria-hidden="true"
+              class="email-signup__button-icon email-signup__button-icon--compact"
+            >
+              {% render 'icon', icon: 'arrow' %}
+            </svg>
+          {%- endif -%}
         {% else %}
           <svg
             viewBox="0 0 20 20"
@@ -108,9 +135,47 @@
     }
   }
 
+  .email-signup__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xs);
+    margin-block-end: var(--margin-xl);
+    min-width: 0;
+  }
+
+  .email-signup__title {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .email-signup__text {
+    overflow-wrap: anywhere;
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  .email-signup-block--center {
+    text-align: center;
+
+    .email-signup__header {
+      align-items: center;
+    }
+
+    .email-signup__input {
+      text-align: start;
+    }
+
+    .email-signup__message {
+      justify-content: center;
+    }
+  }
+
   .email-signup__form {
     display: flex;
     flex-direction: column;
+    gap: var(--gap-sm);
   }
 
   .email-signup__input-group {
@@ -227,6 +292,52 @@
     }
   }
 
+  .email-signup__button--integrated.email-signup__button--text:not(.button-unstyled) {
+    border-radius: max(0px, calc(var(--border-radius) - var(--button-offset)));
+    padding: 0 var(--padding-xl);
+  }
+
+  .email-signup__input:has(+ .email-signup__button--integrated.email-signup__button--text:not(.button-unstyled)) {
+    /* Tall enough for a 44px integrated button plus its offset and border. */
+    min-block-size: calc(44px + (var(--margin-xs) * 2) + (var(--border-width) * 2));
+    /* Reserve room for the integrated text button so typed text never hides under it. */
+    padding-inline-end: 10rem;
+
+    @media screen and (max-width: 749px) {
+      padding-inline: var(--padding-xl) calc(44px + var(--padding-xl));
+    }
+  }
+
+  .email-signup__button-icon--compact {
+    display: none;
+  }
+
+  /* Type presets (.paragraph > *) recolor children; keep them on the button's own color. */
+  .email-signup__button .email-signup__button-label,
+  .email-signup__button .email-signup__button-icon--compact {
+    color: inherit;
+  }
+
+  @media screen and (max-width: 749px) {
+    .email-signup__button--integrated.email-signup__button--text:not(.button-unstyled) {
+      aspect-ratio: 1;
+      padding: 0;
+
+      .email-signup__button-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .email-signup__button-icon--compact {
+        display: block;
+      }
+    }
+  }
+
   .email-signup__input--underline + .email-signup__button--integrated {
     --button-offset: calc(10% - var(--border-width));
 
@@ -335,6 +446,27 @@
         }
       ],
       "default": "h3"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Texto de apoyo"
+    },
+    {
+      "type": "select",
+      "id": "content_alignment",
+      "label": "Alineación del contenido",
+      "options": [
+        {
+          "value": "left",
+          "label": "Izquierda"
+        },
+        {
+          "value": "center",
+          "label": "Centro"
+        }
+      ],
+      "default": "left"
     },
     {
       "type": "select",
