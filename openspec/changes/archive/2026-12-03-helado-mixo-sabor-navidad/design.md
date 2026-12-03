@@ -32,13 +32,16 @@
    armador.** Se pasó como segunda referencia `barquilla-navidad.png` para el color y la textura del
    helado Torta Negra.
    - Helado: solo cambia el color del helado; el vaso, el logo y el encuadre se conservan.
-   - Mixo: crema Torta Negra en todas las capas; las frutillas pasan a trozos de torta negra con pasas y
-     frutas confitadas; se conservan la salsa de chocolate, la granola, la lata y el logo.
+   - Mixo: la lata lleva solo capas de crema en distintos tonos de marrón (claro, chocolate con leche,
+     cacao oscuro), sin elementos sólidos: sin trozos de torta, granola ni salsa. Se conservan la lata,
+     la tapa y el logo. Una primera versión con trozos de torta negra, salsa y granola
+     (`mixo-navidad.png`) se descartó a pedido de Hope; la definitiva (`mixo-navidad-crema.png`) se
+     generó editando esa primera versión para mantener el mismo encuadre.
    - Los resultados se redimensionaron a las proporciones exactas de las fotos de referencia
      (1228×1281 y 1024×1536). El contorno opaco coincide con el de referencia, así que las burbujas no
      necesitan recalibrarse.
-   *Alternativa descartada:* recolorear localmente. Sirve para el helado del vaso, pero no para cambiar
-   los toppings de la lata Mixo.
+   *Alternativa descartada:* recolorear localmente. Sirve para el helado del vaso, pero no para quitar
+   los toppings de la lata Mixo y rehacer sus capas.
 
 3. **Carpeta `public/bases` de Files.** Ahí viven las fotos de base de los otros sabores. No se usó
    `public/torta-negra/` porque el script de la Barquilla espera exactamente una foto `base` en esa
@@ -53,8 +56,8 @@
 
 - [Las imágenes son generadas, no fotos de producto] → El equipo de diseño puede reemplazarlas en
   Files con otra versión. Basta con cambiar `imagen_vaso` y `miniatura` en cada entrada.
-- [La composición de la lata Mixo es una decisión creativa: trozos de torta negra] → Validar con Hope.
-  Cambiarla es solo regenerar la imagen y actualizar la entrada.
+- [La lata Mixo de Navidad no muestra toppings, a diferencia de Alegría y Dulce de leche] → Es
+  intencional (pedido de Hope). Cambiarla es solo regenerar la imagen y actualizar la entrada.
 - [Un sabor nuevo de la Barquilla no se replica solo en Helado y Mixo] → Hace falta una entrada por
   producto con su propia imagen del vaso.
 
