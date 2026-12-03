@@ -29,7 +29,6 @@
     data-endpoint="{{ endpoint | escape }}"
     data-delay="{{ s.delay }}"
     data-frequency-days="{{ s.frequency_days }}"
-    data-success-message="{{ s.success_message | escape }}"
     data-error-message="{{ s.error_message | escape }}"
     data-sending-label="{{ s.sending_label | escape }}"
     data-msg-required="{{ s.validation_required | escape }}"
@@ -297,26 +296,11 @@
             tabindex="-1"
             hidden
           >
-            <div ref="couponPanel" class="modal-descuento__coupon-panel" hidden>
-              <h2 class="modal-descuento__title">{{ s.success_title | escape }}</h2>
-              {%- if s.success_coupon_text != blank -%}
-                <p class="modal-descuento__subtitle">{{ s.success_coupon_text | escape }}</p>
-              {%- endif -%}
-              <div class="modal-descuento__coupon">
-                <code ref="couponCode" class="modal-descuento__coupon-code"></code>
-                <button
-                  ref="copyButton"
-                  type="button"
-                  class="button modal-descuento__copy"
-                  data-copy-label="{{ s.copy_label | escape }}"
-                  data-copied-label="{{ s.copied_label | escape }}"
-                  on:click="/handleCopy"
-                >
-                  {{- s.copy_label | escape -}}
-                </button>
-              </div>
-            </div>
-            <p ref="successMessage" class="modal-descuento__success-message" hidden></p>
+            <h2 class="modal-descuento__title">{{ s.success_title | escape }}</h2>
+            <p class="modal-descuento__subtitle">
+              {{ s.success_message | escape }}
+              <strong ref="successEmail" class="modal-descuento__success-email"></strong>
+            </p>
           </div>
         </div>
       </div>
@@ -462,6 +446,7 @@
   .modal-descuento__success {
     display: grid;
     align-content: center;
+    gap: var(--gap-md, 16px);
     padding-block: var(--padding-3xl, 32px);
   }
 
@@ -479,54 +464,14 @@
     outline: none;
   }
 
-  .modal-descuento__coupon-panel {
-    display: grid;
-    gap: var(--gap-md, 16px);
-  }
-
-  .modal-descuento__coupon-panel[hidden],
-  .modal-descuento__success-message[hidden] {
-    display: none;
-  }
-
-  .modal-descuento__success-message {
-    margin: 0;
-    padding-inline-end: 40px;
-    font-size: var(--font-size--xl, 1.5rem);
-    font-weight: 600;
-    line-height: 1.25;
-  }
-
-  .modal-descuento__coupon {
-    display: grid;
-    gap: var(--gap-sm, 12px);
-  }
-
-  .modal-descuento__coupon-code {
-    min-width: 0;
-    padding: var(--padding-sm, 12px) var(--padding-md, 16px);
-    border: 2px dashed var(--color-foreground);
-    border-radius: var(--style-border-radius-inputs, 8px);
-    font-family: inherit;
-    font-size: var(--font-size--xl, 1.5rem);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-align: center;
+  .modal-descuento__success-email {
+    display: block;
+    margin-block-start: var(--gap-2xs, 4px);
     overflow-wrap: anywhere;
-    user-select: all;
   }
 
-  .modal-descuento__copy {
-    inline-size: 100%;
-    justify-items: center;
-    --text-align: center;
-    background-color: var(--color-primary-button-background);
-    color: var(--color-primary-button-text);
-  }
-
-  .modal-descuento__copy:focus-visible {
-    outline: 2px solid var(--color-foreground);
-    outline-offset: 2px;
+  .modal-descuento__success-email:empty {
+    display: none;
   }
 
   .modal-descuento__notice {
@@ -912,33 +857,15 @@
     {
       "type": "text",
       "id": "success_title",
-      "label": "Título con cupón",
-      "default": "¡Felicidades, ya tienes tu descuento!"
-    },
-    {
-      "type": "text",
-      "id": "success_coupon_text",
-      "label": "Texto con cupón",
-      "default": "Usa este código en tu próxima compra:"
-    },
-    {
-      "type": "text",
-      "id": "copy_label",
-      "label": "Botón copiar",
-      "default": "Copiar código"
-    },
-    {
-      "type": "text",
-      "id": "copied_label",
-      "label": "Botón copiado",
-      "default": "¡Copiado!"
+      "label": "Título de éxito",
+      "default": "¡Gracias por registrarte!"
     },
     {
       "type": "text",
       "id": "success_message",
-      "label": "Mensaje de éxito sin cupón",
-      "info": "Se muestra si el endpoint responde bien pero no devuelve couponCode.",
-      "default": "¡Listo! Te enviaremos tu cupón a tu correo."
+      "label": "Mensaje de éxito",
+      "info": "Se muestra tras enviar el formulario, seguido del correo ingresado.",
+      "default": "Tu código de descuento será enviado a tu correo electrónico:"
     },
     {
       "type": "text",

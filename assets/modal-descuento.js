@@ -19,10 +19,7 @@ const USER_FACING_STATUSES = [400, 409, 422];
  * @property {HTMLFormElement} form – The lead form.
  * @property {HTMLElement} formPanel – Panel wrapping the form, hidden after success.
  * @property {HTMLElement} success – Live region that wraps the success content.
- * @property {HTMLElement} couponPanel – Success content shown when the endpoint returns a coupon.
- * @property {HTMLElement} couponCode – Element that displays the coupon code.
- * @property {HTMLButtonElement} copyButton – Copies the coupon code to the clipboard.
- * @property {HTMLElement} successMessage – Fallback success text when no coupon is returned.
+ * @property {HTMLElement} successEmail – Shows the email address the code will be sent to.
  * @property {HTMLElement} status – Alert region for submit errors.
  * @property {HTMLButtonElement} submit – The submit button.
  *
@@ -37,9 +34,6 @@ class ModalDescuento extends DialogComponent {
 
   /** @type {AbortController | undefined} */
   #request;
-
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  #copyTimer;
 
   #isSubmitting = false;
 
@@ -87,7 +81,6 @@ class ModalDescuento extends DialogComponent {
     super.disconnectedCallback();
 
     clearTimeout(this.#openTimer);
-    clearTimeout(this.#copyTimer);
     this.#request?.abort();
     this.#lifecycle?.abort();
   }
@@ -109,7 +102,7 @@ class ModalDescuento extends DialogComponent {
     // Honeypot: pretend success without sending anything.
     const honeypot = form.elements.namedItem('company');
     if (honeypot instanceof HTMLInputElement && honeypot.value.trim() !== '') {
-      this.#showSuccess();
+      this.#showSuccess(form);
       return;
     }
 
@@ -139,7 +132,7 @@ class ModalDescuento extends DialogComponent {
         return;
       }
 
-      this.#showSuccess(await this.#readCouponCode(response));
+      this.#showSuccess(form);
     } catch {
       this.#showStatus(this.dataset.errorMessage ?? '');
     } finally {
@@ -320,68 +313,24 @@ class ModalDescuento extends DialogComponent {
   }
 
   /**
-   * Reads `couponCode` from a JSON response body. A missing or unparsable body is not an error:
-   * the submission succeeded, so the fallback success message is shown instead.
-   * @param {Response} response
-   * @returns {Promise<string>}
+   * Hides the form and confirms that the discount code will be emailed to the address entered.
+   * The code itself is never shown on screen.
+   * @param {HTMLFormElement} form
    */
-  async #readCouponCode(response) {
-    try {
-      const data = await response.json();
-      return typeof data?.couponCode === 'string' ? data.couponCode.trim() : '';
-    } catch {
-      return '';
-    }
-  }
-
-  /**
-   * @param {string} [couponCode]
-   */
-  #showSuccess(couponCode = '') {
-    const { formPanel, success, couponPanel, couponCode: codeEl, successMessage } = this.refs;
+  #showSuccess(form) {
+    const { formPanel, success, successEmail } = this.refs;
 
     this.#submitted = true;
     this.#writeStorage('submitted');
 
+    const email = form.elements.namedItem('email');
+    if (successEmail) {
+      successEmail.textContent = email instanceof HTMLInputElement ? email.value.trim() : '';
+    }
+
     formPanel.hidden = true;
     success.hidden = false;
-
-    if (couponCode) {
-      codeEl.textContent = couponCode;
-      couponPanel.hidden = false;
-      successMessage.hidden = true;
-    } else {
-      successMessage.textContent = this.dataset.successMessage ?? '';
-      successMessage.hidden = false;
-      couponPanel.hidden = true;
-    }
-
     success.focus();
-  }
-
-  /**
-   * Copies the coupon code. If the Clipboard API is unavailable or denied, selects the code so
-   * the visitor can copy it manually.
-   */
-  async handleCopy() {
-    const { couponCode, copyButton } = this.refs;
-    const code = couponCode.textContent?.trim() ?? '';
-    if (!code) return;
-
-    try {
-      await navigator.clipboard.writeText(code);
-      copyButton.textContent = copyButton.dataset.copiedLabel ?? '';
-      clearTimeout(this.#copyTimer);
-      this.#copyTimer = setTimeout(() => {
-        copyButton.textContent = copyButton.dataset.copyLabel ?? '';
-      }, 2000);
-    } catch {
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(couponCode);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
   }
 
   #handleClose = () => {
