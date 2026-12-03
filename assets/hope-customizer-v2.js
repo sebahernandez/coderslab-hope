@@ -18,6 +18,9 @@
  *
  * Vista previa: cada extra elegido es una burbuja "+1" sobre el helado. La burbuja es
  * un botón que quita ese extra (mismo resultado que deseleccionar su chip).
+ * Con data-bubbles-side (Mixo Hope) las burbujas van al costado del helado, sin taparlo:
+ * se mide la silueta opaca de la foto mostrada (canvas) y el CSS las apila en columnas a
+ * la derecha y luego a la izquierda.
  *
  * Es idempotente y solo actúa sobre raíces [data-hopecfg-v2].
  */
@@ -34,6 +37,56 @@
     { top: 20, left: 50 },
     { top: 52, left: 34 },
   ];
+
+  // Burbujas al costado (data-bubbles-side): cuántas caben por columna antes de pasar
+  // al otro lado. El encuadre de cada foto se mide una vez y se guarda por URL.
+  var SIDE_BUBBLES_PER_COLUMN = 3;
+  var FULL_SILHOUETTE = { x0: 0, x1: 1, y0: 0, y1: 1 };
+  var silhouetteCache = {};
+  var silhouettePending = {};
+
+  // Caja de los píxeles opacos de la imagen, en fracciones de su ancho/alto. Si la
+  // imagen no permite leer píxeles (CORS) o falla, se usa la imagen completa.
+  function measureSilhouette(url) {
+    if (silhouettePending[url]) return silhouettePending[url];
+    silhouettePending[url] = new Promise(function (resolve) {
+      var img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = function () {
+        try {
+          var scale = Math.min(1, 240 / Math.max(img.naturalWidth, img.naturalHeight));
+          var w = Math.max(1, Math.round(img.naturalWidth * scale));
+          var h = Math.max(1, Math.round(img.naturalHeight * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          var data = ctx.getImageData(0, 0, w, h).data;
+          var minX = w, maxX = -1, minY = h, maxY = -1;
+          for (var y = 0; y < h; y++) {
+            for (var x = 0; x < w; x++) {
+              if (data[(y * w + x) * 4 + 3] > 40) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          resolve(maxX < 0 ? FULL_SILHOUETTE : { x0: minX / w, x1: (maxX + 1) / w, y0: minY / h, y1: (maxY + 1) / h });
+        } catch (e) {
+          resolve(FULL_SILHOUETTE);
+        }
+      };
+      img.onerror = function () { resolve(FULL_SILHOUETTE); };
+      img.src = url;
+    }).then(function (box) {
+      silhouetteCache[url] = box;
+      return box;
+    });
+    return silhouettePending[url];
+  }
 
   function initConfigurator(root) {
     if (root.dataset.hopecfgV2Init === "true") return;
@@ -349,14 +402,55 @@
         .replace(/>/g, "&gt;");
     }
 
+    // ---- Burbujas al costado: caja de la silueta en variables CSS de la capa ----
+    // Copia en #hope-bubbles los bordes de la silueta tal como se ve (object-fit: contain
+    // centrado, relativo al escenario); el CSS ubica las columnas a partir de ellos.
+    var SIDE_BUBBLES = root.hasAttribute("data-bubbles-side");
+
+    function placeSideBubbles() {
+      if (!SIDE_BUBBLES) return;
+      var layer = $("#hope-bubbles");
+      var cup = $("#product-preview");
+      var stage = cup ? cup.closest(".hopecfg__stage") : null;
+      if (!layer || !stage || !cup.naturalWidth || !cup.naturalHeight) return;
+      var s = stage.getBoundingClientRect();
+      var c = cup.getBoundingClientRect();
+      if (!c.width || !c.height) return;
+      var scale = Math.min(c.width / cup.naturalWidth, c.height / cup.naturalHeight);
+      var rw = cup.naturalWidth * scale;
+      var rh = cup.naturalHeight * scale;
+      var ox = c.left - s.left + (c.width - rw) / 2;
+      var oy = c.top - s.top + (c.height - rh) / 2;
+      var src = cup.currentSrc || cup.src;
+      var box = silhouetteCache[src] || FULL_SILHOUETTE;
+      layer.style.setProperty("--hope2-sil-left", (ox + rw * box.x0) + "px");
+      layer.style.setProperty("--hope2-sil-right", (ox + rw * box.x1) + "px");
+      layer.style.setProperty("--hope2-sil-top", (oy + rh * box.y0) + "px");
+      layer.style.setProperty("--hope2-sil-height", (rh * (box.y1 - box.y0)) + "px");
+      if (!silhouetteCache[src]) {
+        measureSilhouette(src).then(function () {
+          if ((cup.currentSrc || cup.src) === src) placeSideBubbles();
+        });
+      }
+    }
+
     // ---- Render de burbujas flotantes sobre el helado ----
     // Cada burbuja es un botón que quita su extra (ver listener de #hope-bubbles).
     function renderBubbles() {
       var layer = $("#hope-bubbles");
       if (!layer) return;
       var extras = selectedExtras();
+      placeSideBubbles();
+      // Filas de la columna más alta: el CSS sube la columna si no entra en el escenario.
+      if (SIDE_BUBBLES) layer.style.setProperty("--hope2-bubble-rows", String(Math.min(extras.length, SIDE_BUBBLES_PER_COLUMN)));
       layer.innerHTML = extras.slice(0, BUBBLE_ANCHORS.length).map(function (ex, i) {
         var anchor = BUBBLE_ANCHORS[i];
+        // Al costado: columna derecha (filas 0..N-1) y luego izquierda; la posición la
+        // calcula el CSS con --hope2-bubble-row.
+        var position = SIDE_BUBBLES
+          ? ' hope2__bubble--side-' + (i < SIDE_BUBBLES_PER_COLUMN ? "right" : "left") + '"' +
+            ' style="--hope2-bubble-row:' + (i % SIDE_BUBBLES_PER_COLUMN) + '"'
+          : '"' + ' style="top:' + anchor.top + "%;left:" + anchor.left + '%"';
         var label = readLabel(ex.group, ex.id);
         var emoji = readEmoji(ex.group, ex.id);
         var img = readImage(ex.group, ex.id);
@@ -365,8 +459,7 @@
           ? '<img class="hope2__bubble-img" src="' + escapeAttr(img) + '" alt="" loading="lazy">'
           : '<span class="hope2__bubble-emoji" aria-hidden="true">' + emoji + "</span>";
         return (
-          '<button type="button" class="hope2__bubble' + (isLast ? " is-last" : "") + '"' +
-          ' style="top:' + anchor.top + "%;left:" + anchor.left + '%"' +
+          '<button type="button" class="hope2__bubble' + (isLast ? " is-last" : "") + position +
           ' data-group="' + escapeAttr(ex.group) + '"' +
           ' data-id="' + escapeAttr(ex.id) + '"' +
           ' aria-label="' + escapeAttr(bubbleText(BUBBLE_REMOVE_LABEL, label)) + '">' +
@@ -853,6 +946,7 @@
 
     // ---- Arranque ----
     var cupEl = $("#product-preview");
+    var cupResizeObserver = null;
     if (cupEl) {
       var stageEl = cupEl.closest(".hopecfg__stage");
       previewCtl = window.HopePreview && stageEl ? window.HopePreview.create(stageEl, cupEl) : null;
@@ -863,6 +957,17 @@
         cupEl.classList.add("is-loaded");
       } else {
         cupEl.classList.add("is-loaded");
+      }
+      if (SIDE_BUBBLES) {
+        // La caja de la imagen cambia con el ancho de pantalla y con cada foto cargada.
+        cupEl.addEventListener("load", placeSideBubbles);
+        if (typeof ResizeObserver === "function") {
+          cupResizeObserver = new ResizeObserver(function () {
+            if (!root.isConnected) { cupResizeObserver.disconnect(); return; }
+            placeSideBubbles();
+          });
+          cupResizeObserver.observe(cupEl);
+        }
       }
     }
     render();
@@ -883,6 +988,7 @@
     function onSectionUnload(event) {
       if (!event.target || !event.target.contains(root)) return;
       if (availabilityDialog && availabilityDialog.open) availabilityDialog.close();
+      if (cupResizeObserver) cupResizeObserver.disconnect();
       clearInterval(availabilityInterval);
       document.removeEventListener("visibilitychange", refreshAvailabilityIfVisible);
       window.removeEventListener("focus", refreshAvailabilityIfVisible);

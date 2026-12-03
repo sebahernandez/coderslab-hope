@@ -132,6 +132,7 @@
 <div
   class="hopecfg hopecfg--v2"
   data-hopecfg-v2
+  {% if is_mixo %}data-bubbles-side{% endif %}
   data-modo="helado"
   data-shop-domain="{{ shop.permanent_domain | escape }}"
   data-delivery-availability-url="{{ section.settings.delivery_availability_url | default: 'https://back.hopeicecream.shop/api/v1/store-operations/delivery-availability' | escape }}"

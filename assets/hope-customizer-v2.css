@@ -135,6 +135,59 @@
   .hope2__bubble { width: 84px; height: 84px; }
 }
 
+/* Mixo (data-bubbles-side): burbujas en columnas al costado de la silueta del helado,
+   sin taparlo. --hope2-sil-* (bordes de la silueta en el escenario) los fija el JS.
+   Usa left/top físicos a propósito: la foto no se refleja en RTL. clamp() las mantiene
+   dentro del escenario si no hay espacio al costado. */
+.hopecfg--v2[data-bubbles-side] .hope2__bubbles {
+  --hope2-bubble-size: 62px;
+  --hope2-bubble-gap: 0.75rem;
+}
+@media (min-width: 1024px) {
+  .hopecfg--v2[data-bubbles-side] .hope2__bubbles { --hope2-bubble-size: 84px; }
+}
+@media (max-width: 1023px) {
+  .hopecfg--v2[data-bubbles-side] .hope2__bubbles {
+    --hope2-bubble-size: 38px;
+    --hope2-bubble-gap: 0.5rem;
+  }
+}
+/* La columna arranca cerca del borde superior de la silueta; si sus filas
+   (--hope2-bubble-rows) no entran hasta el fondo del escenario, sube entera. */
+.hopecfg--v2[data-bubbles-side] .hope2__bubble {
+  --hope2-bubble-step: calc(var(--hope2-bubble-size) + var(--hope2-bubble-gap));
+  top: calc(
+    clamp(
+      4px,
+      calc(var(--hope2-sil-top, 0px) + var(--hope2-sil-height, 0px) * 0.08),
+      calc(100% - var(--hope2-bubble-rows, 1) * var(--hope2-bubble-step) + var(--hope2-bubble-gap) - 4px)
+    ) + var(--hope2-bubble-row, 0) * var(--hope2-bubble-step)
+  );
+  transform: none;
+  animation-name: hope2-side-pop;
+}
+.hopecfg--v2[data-bubbles-side] .hope2__bubble--side-right {
+  left: clamp(
+    4px,
+    calc(var(--hope2-sil-right, 100%) + var(--hope2-bubble-gap)),
+    calc(100% - var(--hope2-bubble-size) - 4px)
+  );
+}
+.hopecfg--v2[data-bubbles-side] .hope2__bubble--side-left {
+  left: clamp(
+    4px,
+    calc(var(--hope2-sil-left, 0px) - var(--hope2-bubble-gap) - var(--hope2-bubble-size)),
+    calc(100% - var(--hope2-bubble-size) - 4px)
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .hopecfg--v2[data-bubbles-side] .hope2__bubble { animation: none; }
+}
+@keyframes hope2-side-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
 /* Última burbuja añadida: anillo rosa (como el mock) */
 .hope2__bubble.is-last {
   box-shadow: 0 10px 22px rgba(113, 57, 79, 0.28), 0 0 0 3px #fff, 0 0 0 6px #f7a9c9;
