@@ -61,7 +61,7 @@
             "fit": "cover",
             "width_mobile": "same",
             "height_unit_mobile": "same",
-            "height_mobile": 430,
+            "height_mobile": 450,
             "fit_mobile": "same",
             "position": "auto"
           }
