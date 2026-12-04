@@ -253,9 +253,19 @@
 
         <div class="slide-hope__controls">
           {%- if section.settings.autoplay -%}
+            {%- liquid
+              # Pause button visibility is configured per device; hidden buttons are display:none, so not focusable.
+              assign pause_class = ''
+              if section.settings.show_pause_desktop == false
+                assign pause_class = pause_class | append: ' slide-hope__play-toggle--hide-desktop'
+              endif
+              if section.settings.show_pause_mobile == false
+                assign pause_class = pause_class | append: ' slide-hope__play-toggle--hide-mobile'
+              endif
+            -%}
             <button
               type="button"
-              class="slide-hope__control slide-hope__play-toggle"
+              class="slide-hope__control slide-hope__play-toggle{{ pause_class }}"
               ref="playToggle"
               aria-label="{{ 'accessibility.slideshow_pause' | t }}"
               data-label-pause="{{ 'accessibility.slideshow_pause' | t | escape }}"
@@ -549,13 +559,15 @@
   }
 
   @media screen and (min-width: 750px) {
-    .slide-hope__pagination--hide-desktop {
+    .slide-hope__pagination--hide-desktop,
+    .slide-hope__play-toggle--hide-desktop {
       display: none;
     }
   }
 
   @media screen and (max-width: 749px) {
-    .slide-hope__pagination--hide-mobile {
+    .slide-hope__pagination--hide-mobile,
+    .slide-hope__play-toggle--hide-mobile {
       display: none;
     }
   }
@@ -724,6 +736,21 @@
       "info": "Se aplica en pantallas de 749 px o menos.",
       "default": true,
       "visible_if": "{{ section.settings.mode == 'slide' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pause_desktop",
+      "label": "Mostrar botón de pausa en escritorio",
+      "default": true,
+      "visible_if": "{{ section.settings.mode == 'slide' and section.settings.autoplay }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pause_mobile",
+      "label": "Mostrar botón de pausa en móvil",
+      "info": "Sin el botón, en móvil no hay forma de pausar el avance automático.",
+      "default": true,
+      "visible_if": "{{ section.settings.mode == 'slide' and section.settings.autoplay }}"
     },
     {
       "type": "header",
