@@ -50,6 +50,18 @@ En modo "Slide", la sección SHALL ofrecer dos ajustes independientes para mostr
 - **WHEN** la paginación está oculta y el autoplay activo
 - **THEN** el botón de pausa sigue visible y el carrusel sigue avanzando y respondiendo al deslizamiento
 
+### Requirement: Botón de pausa opcional por dispositivo
+
+Con el autoplay activo, la sección SHALL ofrecer dos ajustes independientes para mostrar u ocultar el botón de pausa: uno para escritorio y otro para móvil (749 px o menos). Ambos SHALL estar activados por defecto y SHALL mostrarse en el editor solo cuando el autoplay está activado. El botón oculto SHALL NOT ser enfocable y el autoplay SHALL seguir funcionando.
+
+#### Scenario: Pausa oculta solo en móvil
+- **WHEN** "Mostrar botón de pausa en móvil" está desactivado y "Mostrar botón de pausa en escritorio" activado
+- **THEN** en 749 px o menos no se ve el botón de pausa, en escritorio sí, y el carrusel sigue avanzando en ambos
+
+#### Scenario: Pausa oculta solo en escritorio
+- **WHEN** "Mostrar botón de pausa en escritorio" está desactivado
+- **THEN** en escritorio no se ve el botón de pausa y el autoplay se sigue pausando al pasar el puntero o enfocar un control
+
 ### Requirement: Imágenes independientes por breakpoint
 
 Cada bloque SHALL tener una imagen de escritorio y una imagen de móvil opcional. En anchos de 749 px o menos SHALL mostrarse la imagen móvil cuando está configurada; si no, la de escritorio. En anchos mayores SHALL mostrarse la de escritorio. Esto SHALL aplicar igual en modo "Fija" y "Slide".
@@ -196,7 +208,7 @@ Cuando el visitante tiene activada la preferencia de movimiento reducido, el cam
 
 ### Requirement: Control del autoplay y accesibilidad del carrusel
 
-Con autoplay activo SHALL mostrarse un botón para pausar y reanudar. El autoplay SHALL pausarse mientras el puntero está sobre el carrusel, mientras un control tiene el foco y cuando la pestaña no está visible. Solo la diapositiva visible SHALL ser alcanzable por teclado y lectores de pantalla, y cada control SHALL tener un nombre accesible.
+Con autoplay activo SHALL mostrarse un botón para pausar y reanudar, salvo en el dispositivo donde el comerciante lo haya ocultado. El autoplay SHALL pausarse mientras el puntero está sobre el carrusel, mientras un control tiene el foco y cuando la pestaña no está visible. Solo la diapositiva visible SHALL ser alcanzable por teclado y lectores de pantalla, y cada control SHALL tener un nombre accesible.
 
 #### Scenario: Pausar el autoplay
 - **WHEN** el visitante pulsa el botón de pausa
