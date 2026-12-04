@@ -17,7 +17,7 @@
           "settings": {
             "image_desktop": "shopify://shop_images/Banner2.png",
             "image_mobile": "shopify://shop_images/Navidad_Servida_en_Hope.png",
-            "alt": "helado hope",
+            "alt": "helado hope en tucacas",
             "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "px",
@@ -35,7 +35,7 @@
           "settings": {
             "image_desktop": "shopify://shop_images/Banner1.png",
             "image_mobile": "shopify://shop_images/Helado_Hope_con_toppings_arcoiris.png",
-            "alt": "helado hope alegria",
+            "alt": "arma tu helado hope en tucacas",
             "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "px",
