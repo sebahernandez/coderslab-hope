@@ -22,8 +22,11 @@
             "width": "centered",
             "height_unit": "px",
             "height_desktop": 520,
-            "height_mobile": 300,
             "fit": "cover",
+            "width_mobile": "same",
+            "height_unit_mobile": "same",
+            "height_mobile": 300,
+            "fit_mobile": "same",
             "position": "auto"
           }
         },
@@ -37,8 +40,11 @@
             "width": "centered",
             "height_unit": "px",
             "height_desktop": 520,
-            "height_mobile": 300,
             "fit": "cover",
+            "width_mobile": "same",
+            "height_unit_mobile": "same",
+            "height_mobile": 300,
+            "fit_mobile": "same",
             "position": "auto"
           }
         },
@@ -46,14 +52,17 @@
           "type": "image",
           "settings": {
             "image_desktop": "shopify://shop_images/Banner3.png",
-            "image_mobile": "shopify://shop_images/Banner3.png",
+            "image_mobile": "shopify://shop_images/Helado_tropical_Hope_con_frutas_frescas.png",
             "alt": "helado hope alegria",
             "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "px",
             "height_desktop": 520,
-            "height_mobile": 300,
             "fit": "cover",
+            "width_mobile": "same",
+            "height_unit_mobile": "same",
+            "height_mobile": 430,
+            "fit_mobile": "same",
             "position": "auto"
           }
         }
