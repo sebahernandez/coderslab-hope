@@ -267,12 +267,23 @@
             </button>
           {%- endif -%}
 
+          {%- liquid
+            # Pagination visibility is configured per device; hidden pagination is display:none, so it is not focusable.
+            assign pagination_class = ''
+            if section.settings.show_pagination_desktop == false
+              assign pagination_class = pagination_class | append: ' slide-hope__pagination--hide-desktop'
+            endif
+            if section.settings.show_pagination_mobile == false
+              assign pagination_class = pagination_class | append: ' slide-hope__pagination--hide-mobile'
+            endif
+          -%}
+
           {%- if section.settings.slideshow_controls_style == 'counter' -%}
-            <div class="slide-hope__counter">
+            <div class="slide-hope__counter{{ pagination_class }}">
               <span ref="counter">1</span><span class="slide-hope__counter-slash">/</span>{{ renderable_count -}}
             </div>
           {%- else -%}
-            <ol class="slide-hope__dots">
+            <ol class="slide-hope__dots{{ pagination_class }}">
               {%- for i in (1..renderable_count) -%}
                 <li>
                   <button
@@ -537,6 +548,18 @@
     opacity: 0.6;
   }
 
+  @media screen and (min-width: 750px) {
+    .slide-hope__pagination--hide-desktop {
+      display: none;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .slide-hope__pagination--hide-mobile {
+      display: none;
+    }
+  }
+
   /* Arrows appear on hover/focus where hover exists and are always visible on touch devices. */
   @media (hover: hover) {
     .slide-hope__arrows .slideshow-control {
@@ -685,6 +708,21 @@
         { "value": "counter", "label": "Contador" }
       ],
       "default": "dots",
+      "visible_if": "{{ section.settings.mode == 'slide' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pagination_desktop",
+      "label": "Mostrar paginación en escritorio",
+      "default": true,
+      "visible_if": "{{ section.settings.mode == 'slide' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pagination_mobile",
+      "label": "Mostrar paginación en móvil",
+      "info": "Se aplica en pantallas de 749 px o menos.",
+      "default": true,
       "visible_if": "{{ section.settings.mode == 'slide' }}"
     },
     {
