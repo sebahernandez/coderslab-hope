@@ -83,8 +83,10 @@
         "fade_duration": 0.6,
         "icons_style": "none",
         "slideshow_controls_style": "dots",
-        "show_pagination_desktop": true,
-        "show_pagination_mobile": true,
+        "show_pagination_desktop": false,
+        "show_pagination_mobile": false,
+        "show_pause_desktop": false,
+        "show_pause_mobile": false,
         "padding-block-start": 16,
         "padding-block-end": 16
       }
