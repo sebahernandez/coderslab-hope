@@ -201,5 +201,66 @@
     --color-primary-button-hover-background: #e91e8c;
     --color-primary-button-hover-text: #ffffff;
     --color-primary-button-hover-border: #e91e8c;
+
+    /* Inputs (discount code, notes) — scheme-5 input tokens are dark */
+    --color-input-background: #ffffff;
+    --color-input-text: #7a0c3a;
+    --color-input-text-rgb: 122 12 58;
+    --color-input-border: rgb(122 12 58 / 0.35);
+    --color-input-hover-background: #fdf5f8;
+  }
+
+  /* Cart drawer — discount code field states */
+  .cart-drawer .cart-discount__input {
+    align-self: stretch;
+    border-width: max(1px, var(--style-border-width-inputs));
+    border-radius: var(--style-border-radius-buttons-primary);
+    transition: border-color var(--animation-values), background-color var(--animation-values),
+      box-shadow var(--animation-values);
+  }
+
+  .cart-drawer .cart-discount__input:hover {
+    border-color: rgb(var(--color-input-text-rgb) / var(--opacity-60));
+    background-color: var(--color-input-hover-background);
+  }
+
+  .cart-drawer .cart-discount__input:is(:focus, :focus-visible) {
+    outline: none;
+    border-color: var(--color-input-text);
+    box-shadow: 0 0 0 2px rgb(var(--color-input-text-rgb) / var(--opacity-25));
+  }
+
+  .cart-drawer .cart-discount__content:has(+ .cart-discount__error:not(.hidden)) .cart-discount__input {
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 1px var(--color-error);
+  }
+
+  .cart-drawer .cart-discount__content:has(+ .cart-discount__error:not(.hidden)) .cart-discount__input:focus {
+    box-shadow: 0 0 0 1px var(--color-error), 0 0 0 3px rgb(var(--color-input-text-rgb) / var(--opacity-25));
+  }
+
+  .cart-drawer .cart-discount__button {
+    align-self: stretch;
+    transition: color var(--animation-values), box-shadow var(--animation-values),
+      background-color var(--animation-values), transform var(--animation-values);
+  }
+
+  .cart-drawer .cart-discount__button:focus-visible {
+    outline: var(--focus-outline-width) solid var(--color-primary);
+    outline-offset: var(--focus-outline-offset);
+  }
+
+  .cart-drawer .cart-discount__button:active {
+    transform: scale(0.98);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cart-drawer :is(.cart-discount__input, .cart-discount__button) {
+      transition: none;
+    }
+
+    .cart-drawer .cart-discount__button:active {
+      transform: none;
+    }
   }
 {% endstylesheet %}
