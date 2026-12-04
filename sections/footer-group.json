@@ -569,10 +569,36 @@
         "padding-block-start": 48,
         "padding-block-end": 48
       }
+    },
+    "whatsapp_flotante": {
+      "type": "whatsapp-flotante",
+      "settings": {
+        "enabled": true,
+        "phone": "584247941115",
+        "message": "¡Hola Hope! Quiero hacer un pedido 🍦",
+        "open_mode": "card",
+        "show_label_desktop": true,
+        "label": "¿Necesitas ayuda?",
+        "trigger_aria_label": "Chatear con Hope por WhatsApp",
+        "close_aria_label": "Cerrar",
+        "agent_name": "Hope",
+        "agent_status": "Normalmente responde en minutos",
+        "welcome_message": "¡Hola! 👋 ¿Qué helado se te antoja hoy? Escríbenos y te ayudamos con tu pedido.",
+        "cta_label": "Iniciar chat",
+        "greeting_enabled": true,
+        "greeting_text": "¿Te ayudamos con tu pedido? 🍦",
+        "greeting_delay": 4,
+        "position": "right",
+        "show_desktop": true,
+        "show_mobile": true,
+        "offset_desktop": 24,
+        "offset_mobile": 16
+      }
     }
   },
   "order": [
     "section_UQAVzq",
-    "footer"
+    "footer",
+    "whatsapp_flotante"
   ]
 }
