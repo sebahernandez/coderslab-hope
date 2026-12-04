@@ -52,7 +52,7 @@ Cada bloque SHALL tener una imagen de escritorio y una imagen de móvil opcional
 
 ### Requirement: Ancho centrado o fullscreen por imagen
 
-Cada bloque SHALL ofrecer un ajuste de ancho: "Centrado" limita la imagen al ancho máximo de página del tema con su margen lateral; "Fullscreen" extiende la imagen al ancho completo del viewport. El contenido SHALL NOT provocar desplazamiento horizontal.
+Cada bloque SHALL ofrecer un ajuste de ancho para escritorio y otro para móvil (749 px o menos): "Centrado" limita la imagen al ancho máximo de página del tema con su margen lateral; "Fullscreen" extiende la imagen al ancho completo del viewport. El ancho móvil SHALL ofrecer además "Igual que escritorio", su valor por defecto. El contenido SHALL NOT provocar desplazamiento horizontal.
 
 #### Scenario: Ancho centrado en escritorio
 - **WHEN** un bloque está en "Centrado" y el viewport mide 1600 px
@@ -62,9 +62,17 @@ Cada bloque SHALL ofrecer un ajuste de ancho: "Centrado" limita la imagen al anc
 - **WHEN** un bloque está en "Fullscreen"
 - **THEN** la imagen ocupa el ancho completo del viewport sin barra de desplazamiento horizontal
 
+#### Scenario: Ancho distinto en móvil
+- **WHEN** el ancho de escritorio es "Centrado" y el ancho móvil es "Fullscreen"
+- **THEN** la imagen queda centrada con margen en escritorio y ocupa todo el ancho del viewport en 749 px o menos
+
+#### Scenario: Ancho móvil igual que escritorio
+- **WHEN** el ancho móvil es "Igual que escritorio" y el de escritorio es "Centrado"
+- **THEN** la imagen también queda centrada con margen en 749 px o menos
+
 ### Requirement: Altura configurable por imagen
 
-Cada bloque SHALL ofrecer una unidad de altura ("Según la imagen", "px", "vh", "vw") y un valor independiente para escritorio y para móvil. Con "Según la imagen" la altura SHALL seguir la relación de aspecto de la imagen activa en ese breakpoint; con otra unidad, la imagen SHALL medir exactamente el valor elegido en esa unidad.
+Cada bloque SHALL ofrecer una unidad de altura ("Según la imagen", "px", "vh", "vw") y un valor, ambos independientes para escritorio y para móvil. La unidad móvil SHALL ofrecer además "Igual que escritorio", su valor por defecto. Con "Según la imagen" la altura SHALL seguir la relación de aspecto de la imagen activa en ese breakpoint; con otra unidad, la imagen SHALL medir exactamente el valor elegido en esa unidad.
 
 #### Scenario: Altura en px
 - **WHEN** la unidad es "px", el valor de escritorio es 450 y el de móvil 300
@@ -78,9 +86,13 @@ Cada bloque SHALL ofrecer una unidad de altura ("Según la imagen", "px", "vh", 
 - **WHEN** la unidad es "Según la imagen"
 - **THEN** la imagen se muestra con su relación de aspecto original, sin recorte
 
+#### Scenario: Unidad distinta en móvil
+- **WHEN** la unidad de escritorio es "px" con valor 520 y la unidad móvil es "vh" con valor 40
+- **THEN** la imagen mide 520 px de alto en escritorio y el 40 % del alto del viewport en 749 px o menos
+
 ### Requirement: Encaje de la imagen
 
-Cada bloque SHALL ofrecer un encaje "Cubrir" (cover) o "Contener" (contain) y una posición de encuadre. Con "Cubrir" la imagen SHALL llenar todo su contenedor recortando lo sobrante según la posición; con "Contener" SHALL verse completa dentro del contenedor.
+Cada bloque SHALL ofrecer un encaje "Cubrir" (cover) o "Contener" (contain) para escritorio y otro para móvil, más una posición de encuadre compartida. El encaje móvil SHALL ofrecer además "Igual que escritorio", su valor por defecto. Con "Cubrir" la imagen SHALL llenar todo su contenedor recortando lo sobrante según la posición; con "Contener" SHALL verse completa dentro del contenedor.
 
 #### Scenario: Cubrir con altura fija
 - **WHEN** el encaje es "Cubrir", la altura es 300 px y la imagen es más alta que ancha
@@ -89,6 +101,10 @@ Cada bloque SHALL ofrecer un encaje "Cubrir" (cover) o "Contener" (contain) y un
 #### Scenario: Contener con altura fija
 - **WHEN** el encaje es "Contener" y la altura es 300 px
 - **THEN** la imagen se ve completa dentro del contenedor, sin recorte
+
+#### Scenario: Encaje distinto en móvil
+- **WHEN** el encaje de escritorio es "Cubrir" y el encaje móvil es "Contener"
+- **THEN** la imagen llena el contenedor en escritorio y se ve completa, con esquinas redondeadas, en 749 px o menos
 
 ### Requirement: Bordes siempre redondeados
 
