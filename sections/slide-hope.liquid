@@ -4,7 +4,12 @@
   Each "image" block owns independent desktop/mobile images, width mode
   (centered to the page width or full viewport width), height (auto, px, vh, vw),
   object-fit and position. Images always render with rounded corners.
-  The slideshow mode reuses the theme slideshow snippets and slideshow.js.
+  Slide mode with more than one image renders a crossfade carousel: slides are stacked
+  in the same grid cell and swap through an opacity transition (no horizontal movement).
+  It is driven by the <slide-hope-fade> component (assets/slide-hope-fade.js), which owns
+  the active slide, autoplay, pagination, arrows, swipe and theme editor block selection.
+  The fade duration is merchant-configurable. Fixed mode and single-slide Slide mode render
+  the plain static frame without controls.
   @example
   <!-- Add "Slide Hope" from the theme editor, pick "Slide" or "Fija" and add image blocks -->
 {% endcomment %}
@@ -25,6 +30,11 @@
 
   if mode == 'fixed' and renderable_count > 1
     assign renderable_count = 1
+  endif
+
+  assign use_fade = false
+  if mode == 'slide' and renderable_count > 1
+    assign use_fade = true
   endif
 %}
 
@@ -116,7 +126,9 @@
       <div
         class="slide-hope__frame slide-hope__frame--{{ block.settings.width }}"
         style="--sh-height-desktop: {{ height_desktop }}; --sh-height-mobile: {{ height_mobile }}; --sh-ratio-desktop: {{ ratio_desktop }}; --sh-ratio-mobile: {{ ratio_mobile }}; --sh-fit: {{ block.settings.fit }}; --sh-position: {{ position }}; --sh-position-mobile: {{ position_mobile }}; --sh-justify: {{ justify }}; --sh-align: {{ align }}; --sh-contain-w-desktop: {{ contain_w_desktop }}; --sh-contain-w-mobile: {{ contain_w_mobile }}; --sh-img-ratio-desktop: {{ img_ratio_desktop }}; --sh-img-ratio-mobile: {{ img_ratio_mobile }};"
-        {{ block.shopify_attributes }}
+        {%- unless use_fade -%}
+          {{ block.shopify_attributes }}
+        {%- endunless -%}
       >
         {%- if block.settings.link != blank -%}
           <a class="slide-hope__media slide-hope__media--{{ block.settings.fit }}" href="{{ block.settings.link }}">
@@ -159,8 +171,21 @@
       </div>
     {%- endcapture -%}
 
-    {%- if mode == 'slide' -%}
-      {% render 'slideshow-slide', index: slide_index, children: frame, slide_id: block.id, class: 'slide-hope__slide' %}
+    {%- if use_fade -%}
+      <div
+        class="slide-hope__slide"
+        ref="slides[]"
+        data-block-id="{{ block.id }}"
+        {% if slide_index == 0 %}
+          data-active
+        {% else %}
+          inert
+          aria-hidden="true"
+        {% endif %}
+        {{ block.shopify_attributes }}
+      >
+        {{ frame }}
+      </div>
     {%- else -%}
       {{ frame }}
     {%- endif -%}
@@ -174,42 +199,71 @@
     class="slide-hope spacing-style section section--full-width color-{{ section.settings.color_scheme }}"
     style="{% render 'spacing-padding', settings: section.settings %} --sh-radius: {{ section.settings.radius }}px;"
   >
-    {%- if mode == 'slide' and renderable_count > 1 -%}
+    {%- if use_fade -%}
       {%- liquid
         assign show_arrows = true
         if section.settings.icons_style == 'none'
           assign show_arrows = false
         endif
+        assign fade_duration = section.settings.fade_duration | default: 0.8
       -%}
-      {% capture controls %}
-        {%- render 'slideshow-controls',
-          style: section.settings.slideshow_controls_style,
-          autoplay: section.settings.autoplay,
-          item_count: renderable_count,
-          show_arrows: false,
-          arrows_on_media: true,
-          controls_on_media: true,
-          pagination_position: 'center',
-          icon_style: section.settings.icons_style
-        -%}
-      {% endcapture %}
-      {% render 'slideshow',
-        class: 'slide-hope__slideshow',
-        controls: controls,
-        show_arrows: show_arrows,
-        icon_style: section.settings.icons_style,
-        autoplay: section.settings.autoplay,
-        autoplay_speed: section.settings.autoplay_speed,
-        slides: slides,
-        slide_count: renderable_count
-      %}
-    {%- elsif mode == 'slide' -%}
-      {% render 'slideshow',
-        class: 'slide-hope__slideshow slideshow--single-media',
-        show_arrows: false,
-        slides: slides,
-        slide_count: 1
-      %}
+      <slide-hope-fade
+        class="slide-hope__fade"
+        style="--sh-fade-duration: {{ fade_duration }}s;"
+        {% if section.settings.autoplay %}
+          data-autoplay="{{ section.settings.autoplay_speed }}"
+        {% endif %}
+      >
+        <div class="slide-hope__slides" ref="slidesContainer" tabindex="-1">
+          {{ slides }}
+        </div>
+
+        {%- if show_arrows -%}
+          <div class="slide-hope__arrows">
+            {%- render 'slideshow-arrow', action: 'previous', icon_style: section.settings.icons_style -%}
+            {%- render 'slideshow-arrow', action: 'next', icon_style: section.settings.icons_style -%}
+          </div>
+        {%- endif -%}
+
+        <div class="slide-hope__controls">
+          {%- if section.settings.autoplay -%}
+            <button
+              type="button"
+              class="slide-hope__control slide-hope__play-toggle"
+              ref="playToggle"
+              aria-label="{{ 'accessibility.slideshow_pause' | t }}"
+              data-label-pause="{{ 'accessibility.slideshow_pause' | t | escape }}"
+              data-label-play="{{ 'accessibility.slideshow_play' | t | escape }}"
+              on:click="/toggleAutoplay"
+            >
+              <span class="slide-hope__icon slide-hope__icon--pause">{{- 'icon-pause.svg' | inline_asset_content -}}</span>
+              <span class="slide-hope__icon slide-hope__icon--play">{{- 'icon-play.svg' | inline_asset_content -}}</span>
+            </button>
+          {%- endif -%}
+
+          {%- if section.settings.slideshow_controls_style == 'counter' -%}
+            <div class="slide-hope__counter">
+              <span ref="counter">1</span><span class="slide-hope__counter-slash">/</span>{{ renderable_count -}}
+            </div>
+          {%- else -%}
+            <ol class="slide-hope__dots">
+              {%- for i in (1..renderable_count) -%}
+                <li>
+                  <button
+                    type="button"
+                    class="slide-hope__dot"
+                    ref="dots[]"
+                    aria-label="{{ 'accessibility.slide_status' | t: index: forloop.index, length: forloop.length }}"
+                    aria-current="{% if forloop.first %}true{% else %}false{% endif %}"
+                    on:click="/select/{{ forloop.index0 }}"
+                  ></button>
+                </li>
+              {%- endfor -%}
+            </ol>
+          {%- endif -%}
+        </div>
+      </slide-hope-fade>
+      <script type="module" src="{{ 'slide-hope-fade.js' | asset_url }}"></script>
     {%- else -%}
       {{ slides }}
     {%- endif -%}
@@ -280,8 +334,195 @@
     background-color: rgb(var(--color-foreground-rgb) / var(--opacity-5, 0.05));
   }
 
-  .slide-hope__slideshow slideshow-slides {
-    min-height: 0;
+  /* Crossfade carousel: every slide shares the same grid cell and swaps through opacity. */
+  .slide-hope__fade {
+    /* Controls follow the section color scheme, matching the theme slideshow controls on media. */
+    --sh-control-color-rgb: var(--color-foreground-rgb);
+
+    position: relative;
+    display: block;
+    min-width: 0;
+  }
+
+  .slide-hope__slides {
+    display: grid;
+    min-width: 0;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .slide-hope__slides:focus {
+    outline: none;
+  }
+
+  .slide-hope__slide {
+    grid-area: 1 / 1;
+    align-self: start;
+    min-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--sh-fade-duration, 0.8s) ease-in-out,
+      visibility 0s linear var(--sh-fade-duration, 0.8s);
+  }
+
+  .slide-hope__slide[data-active] {
+    z-index: 1;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity var(--sh-fade-duration, 0.8s) ease-in-out,
+      visibility 0s;
+  }
+
+  /* Overlays share the geometry of the centered frame so they stay inside the rounded image. */
+  .slide-hope__controls,
+  .slide-hope__arrows {
+    position: absolute;
+    inset-inline: 0;
+    box-sizing: border-box;
+    max-width: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+    pointer-events: none;
+  }
+
+  .slide-hope__controls {
+    z-index: var(--layer-raised);
+    inset-block-end: var(--padding-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .slide-hope__arrows {
+    z-index: var(--layer-heightened);
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: calc(var(--page-margin) + var(--padding-xs));
+  }
+
+  .slide-hope__control,
+  .slide-hope__dot {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(var(--sh-control-color-rgb));
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .slide-hope__arrows .slideshow-control {
+    min-height: var(--minimum-touch-target);
+    padding-inline: var(--padding-xs);
+    color: rgb(var(--sh-control-color-rgb));
+    pointer-events: auto;
+  }
+
+  .slide-hope__control:focus-visible,
+  .slide-hope__dot:focus-visible,
+  .slide-hope__arrows .slideshow-control:focus-visible {
+    outline: var(--focus-outline-width, 2px) solid currentColor;
+    outline-offset: var(--focus-outline-offset, 2px);
+  }
+
+  .slide-hope__play-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--minimum-touch-target);
+    block-size: var(--minimum-touch-target);
+  }
+
+  .slide-hope__icon {
+    display: none;
+  }
+
+  .slide-hope__icon--pause {
+    display: inline-flex;
+  }
+
+  .slide-hope__fade[data-paused] .slide-hope__icon--pause {
+    display: none;
+  }
+
+  .slide-hope__fade[data-paused] .slide-hope__icon--play {
+    display: inline-flex;
+  }
+
+  .slide-hope__dots {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: var(--padding-sm) var(--padding-lg);
+    list-style: none;
+  }
+
+  .slide-hope__dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-inline: -0.25rem;
+  }
+
+  .slide-hope__dot::after {
+    content: '';
+    display: block;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background-color: rgb(var(--sh-control-color-rgb) / var(--opacity-30, 0.3));
+  }
+
+  .slide-hope__dot:hover::after {
+    background-color: rgb(var(--sh-control-color-rgb) / var(--opacity-50, 0.5));
+  }
+
+  .slide-hope__dot[aria-current='true']::after {
+    background-color: var(--color-foreground);
+  }
+
+  .slide-hope__counter {
+    padding: 0.3rem var(--padding-sm);
+    border-radius: 2rem;
+    background-color: rgb(0 0 0 / 40%);
+    color: rgb(var(--sh-control-color-rgb));
+    font-size: var(--font-size--xs);
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(10px);
+  }
+
+  .slide-hope__counter-slash {
+    padding-inline: var(--padding-2xs);
+    opacity: 0.6;
+  }
+
+  /* Arrows appear on hover/focus where hover exists and are always visible on touch devices. */
+  @media (hover: hover) {
+    .slide-hope__arrows .slideshow-control {
+      opacity: 0;
+      transition: opacity var(--animation-speed, 0.2s) var(--animation-easing, ease);
+    }
+
+    .slide-hope__fade:is(:hover, :focus-within) .slide-hope__arrows .slideshow-control {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide-hope__slide,
+    .slide-hope__slide[data-active],
+    .slide-hope__arrows .slideshow-control {
+      transition: none;
+    }
   }
 
   @media screen and (max-width: 749px) {
@@ -359,6 +600,17 @@
       "unit": "s",
       "default": 5,
       "visible_if": "{{ section.settings.mode == 'slide' and section.settings.autoplay }}"
+    },
+    {
+      "type": "range",
+      "id": "fade_duration",
+      "label": "Duración del fundido",
+      "min": 0.4,
+      "max": 2,
+      "step": 0.1,
+      "unit": "s",
+      "default": 0.8,
+      "visible_if": "{{ section.settings.mode == 'slide' }}"
     },
     {
       "type": "select",
