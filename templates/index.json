@@ -12,24 +12,11 @@
     "slide_hope_iDJtCQ": {
       "type": "slide-hope",
       "blocks": {
-        "image_ktTUrE": {
-          "type": "image",
-          "settings": {
-            "image_desktop": "shopify://shop_images/Banner3.png",
-            "alt": "helado hope alegria",
-            "link": "shopify://products/helado-hope",
-            "width": "centered",
-            "height_unit": "px",
-            "height_desktop": 520,
-            "height_mobile": 300,
-            "fit": "cover",
-            "position": "auto"
-          }
-        },
         "image_KfdUxy": {
           "type": "image",
           "settings": {
             "image_desktop": "shopify://shop_images/Banner2.png",
+            "image_mobile": "shopify://shop_images/Banner2.png",
             "alt": "helado hope",
             "link": "shopify://products/helado-hope",
             "width": "centered",
@@ -44,6 +31,22 @@
           "type": "image",
           "settings": {
             "image_desktop": "shopify://shop_images/Banner1.png",
+            "image_mobile": "shopify://shop_images/Banner1.png",
+            "alt": "helado hope alegria",
+            "link": "shopify://products/helado-hope",
+            "width": "centered",
+            "height_unit": "px",
+            "height_desktop": 520,
+            "height_mobile": 300,
+            "fit": "cover",
+            "position": "auto"
+          }
+        },
+        "image_ktTUrE": {
+          "type": "image",
+          "settings": {
+            "image_desktop": "shopify://shop_images/Banner3.png",
+            "image_mobile": "shopify://shop_images/Banner3.png",
             "alt": "helado hope alegria",
             "link": "shopify://products/helado-hope",
             "width": "centered",
@@ -56,9 +59,9 @@
         }
       },
       "block_order": [
-        "image_ktTUrE",
         "image_KfdUxy",
-        "image_FkHkAq"
+        "image_FkHkAq",
+        "image_ktTUrE"
       ],
       "name": "Slide Hope",
       "settings": {
