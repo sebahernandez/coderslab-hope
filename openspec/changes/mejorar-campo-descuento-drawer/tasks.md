@@ -25,9 +25,9 @@
 
 ## 3. Verificación integrada
 
-- [ ] 3.1 Con `shopify theme dev` (127.0.0.1:9292), capturar el drawer en escritorio y en 320 px: input y botón con
+- [x] 3.1 Con `shopify theme dev` (127.0.0.1:9292), capturar el drawer en escritorio y en 320 px: input y botón con
   la misma altura, sin recortes ni scroll horizontal.
-- [ ] 3.2 Abrir `/cart` y confirmar que el formulario de descuento no cambió respecto a `develop` antes del cambio.
+- [x] 3.2 Abrir `/cart` y confirmar que el formulario de descuento no cambió respecto a `develop` antes del cambio.
 - [ ] 3.3 Aplicar un código válido y eliminarlo para confirmar que el flujo de `assets/cart-discount.js` (pills,
   re-render del drawer) sigue funcionando y que los estilos persisten tras el morph de la sección.
 - [x] 3.4 Ejecutar `shopify theme check` sobre `snippets/cart-drawer.liquid` y resolver hallazgos válidos (reportar
