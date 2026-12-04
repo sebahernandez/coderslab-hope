@@ -16,7 +16,7 @@
           "type": "image",
           "settings": {
             "image_desktop": "shopify://shop_images/Banner2.png",
-            "image_mobile": "shopify://shop_images/Banner2.png",
+            "image_mobile": "shopify://shop_images/Navidad_Servida_en_Hope.png",
             "alt": "helado hope",
             "link": "shopify://products/helado-hope",
             "width": "centered",
@@ -25,7 +25,7 @@
             "fit": "cover",
             "width_mobile": "same",
             "height_unit_mobile": "same",
-            "height_mobile": 300,
+            "height_mobile": 450,
             "fit_mobile": "same",
             "position": "auto"
           }
