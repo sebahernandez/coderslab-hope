@@ -34,6 +34,22 @@ En modo "Slide", la sección SHALL permitir activar el avance automático con un
 - **WHEN** el autoplay está activado a 5 s y hay más de un bloque
 - **THEN** el carrusel avanza a la siguiente diapositiva cada 5 s
 
+### Requirement: Paginación opcional por dispositivo
+
+En modo "Slide", la sección SHALL ofrecer dos ajustes independientes para mostrar u ocultar la paginación (puntos o contador): uno para escritorio y otro para móvil (749 px o menos). Ambos SHALL estar activados por defecto. La paginación oculta SHALL NOT ser enfocable, y el resto de los controles y la navegación SHALL seguir funcionando.
+
+#### Scenario: Paginación oculta solo en escritorio
+- **WHEN** "Mostrar paginación en escritorio" está desactivado y "Mostrar paginación en móvil" activado
+- **THEN** en escritorio no se ven los puntos y en 749 px o menos sí
+
+#### Scenario: Paginación oculta solo en móvil
+- **WHEN** "Mostrar paginación en móvil" está desactivado y "Mostrar paginación en escritorio" activado
+- **THEN** en 749 px o menos no se ven los puntos y en escritorio sí
+
+#### Scenario: Navegación sin paginación
+- **WHEN** la paginación está oculta y el autoplay activo
+- **THEN** el botón de pausa sigue visible y el carrusel sigue avanzando y respondiendo al deslizamiento
+
 ### Requirement: Imágenes independientes por breakpoint
 
 Cada bloque SHALL tener una imagen de escritorio y una imagen de móvil opcional. En anchos de 749 px o menos SHALL mostrarse la imagen móvil cuando está configurada; si no, la de escritorio. En anchos mayores SHALL mostrarse la de escritorio. Esto SHALL aplicar igual en modo "Fija" y "Slide".
