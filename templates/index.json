@@ -34,7 +34,7 @@
           "type": "image",
           "settings": {
             "image_desktop": "shopify://shop_images/Banner1.png",
-            "image_mobile": "shopify://shop_images/Banner1.png",
+            "image_mobile": "shopify://shop_images/Helado_Hope_con_toppings_arcoiris.png",
             "alt": "helado hope alegria",
             "link": "shopify://products/helado-hope",
             "width": "centered",
@@ -43,7 +43,7 @@
             "fit": "cover",
             "width_mobile": "same",
             "height_unit_mobile": "same",
-            "height_mobile": 300,
+            "height_mobile": 450,
             "fit_mobile": "same",
             "position": "auto"
           }
