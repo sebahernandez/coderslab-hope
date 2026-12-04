@@ -17,7 +17,7 @@
           "settings": {
             "image_desktop": "shopify://shop_images/Banner2.png",
             "image_mobile": "shopify://shop_images/Navidad_Servida_en_Hope.png",
-            "alt": "helado hope en tucacas",
+            "alt": "Navidad en hope tucacas",
             "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "px",
@@ -80,7 +80,7 @@
         "autoplay": true,
         "autoplay_speed": 4,
         "fade_duration": 0.6,
-        "icons_style": "chevron",
+        "icons_style": "none",
         "slideshow_controls_style": "dots",
         "padding-block-start": 16,
         "padding-block-end": 16
