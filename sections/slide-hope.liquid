@@ -1,9 +1,10 @@
 {% comment %}
   Section contract.
   Renders promotional image banners as a single fixed image or as a slideshow.
-  Each "image" block owns independent desktop/mobile images, width mode
-  (centered to the page width or full viewport width), height (auto, px, vh, vw),
-  object-fit and position. Images always render with rounded corners.
+  Each "image" block owns independent desktop/mobile images and, per device, a width mode
+  (centered to the page width or full viewport width), height (auto, px, vh, vw) and
+  object-fit; mobile values default to "same as desktop". Position is shared.
+  Images always render with rounded corners.
   Slide mode with more than one image renders a crossfade carousel: slides are stacked
   in the same grid cell and swap through an opacity transition (no horizontal movement).
   It is driven by the <slide-hope-fade> component (assets/slide-hope-fade.js), which owns
@@ -52,23 +53,47 @@
         break
       endif
 
+      # Per-device layout: mobile settings default to 'same', which reuses the desktop value.
+      assign width_desktop = block.settings.width
+      assign width_mobile = block.settings.width_mobile | default: 'same'
+      if width_mobile == 'same'
+        assign width_mobile = width_desktop
+      endif
+
+      assign fit_desktop = block.settings.fit
+      assign fit_mobile = block.settings.fit_mobile | default: 'same'
+      if fit_mobile == 'same'
+        assign fit_mobile = fit_desktop
+      endif
+
+      assign unit_desktop = block.settings.height_unit
+      assign unit_mobile = block.settings.height_unit_mobile | default: 'same'
+      if unit_mobile == 'same'
+        assign unit_mobile = unit_desktop
+      endif
+
       # Height: 'auto' follows the active image aspect ratio; other units use the numeric value.
-      assign unit = block.settings.height_unit
-      if unit == 'auto'
+      if unit_desktop == 'auto'
         assign height_desktop = 'auto'
-        assign height_mobile = 'auto'
         assign ratio_desktop = image_desktop.aspect_ratio | default: 2.5
-        assign ratio_mobile = image_mobile.aspect_ratio | default: ratio_desktop
       else
         assign value_desktop = block.settings.height_desktop
-        assign value_mobile = block.settings.height_mobile
-        if unit != 'px'
+        if unit_desktop != 'px'
           assign value_desktop = value_desktop | at_most: 100
+        endif
+        assign height_desktop = value_desktop | append: unit_desktop
+        assign ratio_desktop = 'auto'
+      endif
+
+      if unit_mobile == 'auto'
+        assign height_mobile = 'auto'
+        assign ratio_mobile = image_mobile.aspect_ratio | default: 2.5
+      else
+        assign value_mobile = block.settings.height_mobile
+        if unit_mobile != 'px'
           assign value_mobile = value_mobile | at_most: 100
         endif
-        assign height_desktop = value_desktop | append: unit
-        assign height_mobile = value_mobile | append: unit
-        assign ratio_desktop = 'auto'
+        assign height_mobile = value_mobile | append: unit_mobile
         assign ratio_mobile = 'auto'
       endif
 
@@ -98,17 +123,18 @@
       # Contain width: never wider than the frame nor than the height allows at the image ratio.
       assign img_ratio_desktop = image_desktop.aspect_ratio | default: 2.5
       assign img_ratio_mobile = image_mobile.aspect_ratio | default: img_ratio_desktop
-      if unit == 'auto'
-        assign contain_w_desktop = '100%'
-        assign contain_w_mobile = '100%'
-      else
+      assign contain_w_desktop = '100%'
+      if unit_desktop != 'auto'
         assign contain_w_desktop = 'min(100%, calc(' | append: height_desktop | append: ' * ' | append: img_ratio_desktop | append: '))'
+      endif
+      assign contain_w_mobile = '100%'
+      if unit_mobile != 'auto'
         assign contain_w_mobile = 'min(100%, calc(' | append: height_mobile | append: ' * ' | append: img_ratio_mobile | append: '))'
       endif
 
       assign alt = block.settings.alt | default: image_desktop.alt | escape
 
-      if block.settings.width == 'fullscreen'
+      if width_desktop == 'fullscreen'
         assign sizes = '100vw'
       else
         assign sizes = '(min-width: 1600px) 1600px, 100vw'
@@ -124,16 +150,16 @@
 
     {%- capture frame -%}
       <div
-        class="slide-hope__frame slide-hope__frame--{{ block.settings.width }}"
-        style="--sh-height-desktop: {{ height_desktop }}; --sh-height-mobile: {{ height_mobile }}; --sh-ratio-desktop: {{ ratio_desktop }}; --sh-ratio-mobile: {{ ratio_mobile }}; --sh-fit: {{ block.settings.fit }}; --sh-position: {{ position }}; --sh-position-mobile: {{ position_mobile }}; --sh-justify: {{ justify }}; --sh-align: {{ align }}; --sh-contain-w-desktop: {{ contain_w_desktop }}; --sh-contain-w-mobile: {{ contain_w_mobile }}; --sh-img-ratio-desktop: {{ img_ratio_desktop }}; --sh-img-ratio-mobile: {{ img_ratio_mobile }};"
+        class="slide-hope__frame slide-hope__frame--{{ width_desktop }} slide-hope__frame--mobile-{{ width_mobile }}"
+        style="--sh-height-desktop: {{ height_desktop }}; --sh-height-mobile: {{ height_mobile }}; --sh-ratio-desktop: {{ ratio_desktop }}; --sh-ratio-mobile: {{ ratio_mobile }}; --sh-fit-desktop: {{ fit_desktop }}; --sh-fit-mobile: {{ fit_mobile }}; --sh-position: {{ position }}; --sh-position-mobile: {{ position_mobile }}; --sh-justify: {{ justify }}; --sh-align: {{ align }}; --sh-contain-w-desktop: {{ contain_w_desktop }}; --sh-contain-w-mobile: {{ contain_w_mobile }}; --sh-img-ratio-desktop: {{ img_ratio_desktop }}; --sh-img-ratio-mobile: {{ img_ratio_mobile }};"
         {%- unless use_fade -%}
           {{ block.shopify_attributes }}
         {%- endunless -%}
       >
         {%- if block.settings.link != blank -%}
-          <a class="slide-hope__media slide-hope__media--{{ block.settings.fit }}" href="{{ block.settings.link }}">
+          <a class="slide-hope__media slide-hope__media--{{ fit_desktop }} slide-hope__media--mobile-{{ fit_mobile }}" href="{{ block.settings.link }}">
         {%- else -%}
-          <div class="slide-hope__media slide-hope__media--{{ block.settings.fit }}">
+          <div class="slide-hope__media slide-hope__media--{{ fit_desktop }} slide-hope__media--mobile-{{ fit_mobile }}">
         {%- endif -%}
 
         {%- if image_desktop != blank -%}
@@ -278,11 +304,6 @@
     margin-inline: auto;
   }
 
-  .slide-hope__frame--centered {
-    max-width: var(--page-width);
-    padding-inline: var(--page-margin);
-  }
-
   .slide-hope__media {
     display: block;
     overflow: hidden;
@@ -307,26 +328,37 @@
     width: 100%;
     height: 100%;
     max-width: 100%;
-    object-fit: var(--sh-fit, cover);
+    object-fit: var(--sh-fit-desktop, cover);
     object-position: var(--sh-position, center);
   }
 
-  /* Contain: the image keeps its own ratio and carries the radius, so visible corners stay rounded. */
-  .slide-hope__media--contain {
-    border-radius: 0;
-  }
+  /*
+    Width and fit are resolved per device: desktop modifiers apply from 750px,
+    mobile modifiers (`--mobile-*`) apply at 749px or less.
+    Contain: the image keeps its own ratio and carries the radius, so visible corners stay rounded.
+  */
+  @media screen and (min-width: 750px) {
+    .slide-hope__frame--centered {
+      max-width: var(--page-width);
+      padding-inline: var(--page-margin);
+    }
 
-  .slide-hope__media--contain .slide-hope__picture {
-    display: grid;
-    justify-items: var(--sh-justify, center);
-    align-items: var(--sh-align, center);
-  }
+    .slide-hope__media--contain {
+      border-radius: 0;
+    }
 
-  .slide-hope__media--contain .slide-hope__image {
-    width: var(--sh-contain-w-desktop, 100%);
-    height: auto;
-    aspect-ratio: var(--sh-img-ratio-desktop);
-    border-radius: var(--sh-radius, 24px);
+    .slide-hope__media--contain .slide-hope__picture {
+      display: grid;
+      justify-items: var(--sh-justify, center);
+      align-items: var(--sh-align, center);
+    }
+
+    .slide-hope__media--contain .slide-hope__image {
+      width: var(--sh-contain-w-desktop, 100%);
+      height: auto;
+      aspect-ratio: var(--sh-img-ratio-desktop);
+      border-radius: var(--sh-radius, 24px);
+    }
   }
 
   .slide-hope__placeholder {
@@ -532,12 +564,30 @@
     }
 
     .slide-hope__image {
+      object-fit: var(--sh-fit-mobile, cover);
       object-position: var(--sh-position-mobile, center);
     }
 
-    .slide-hope__media--contain .slide-hope__image {
+    .slide-hope__frame--mobile-centered {
+      max-width: var(--page-width);
+      padding-inline: var(--page-margin);
+    }
+
+    .slide-hope__media--mobile-contain {
+      border-radius: 0;
+    }
+
+    .slide-hope__media--mobile-contain .slide-hope__picture {
+      display: grid;
+      justify-items: var(--sh-justify, center);
+      align-items: var(--sh-align, center);
+    }
+
+    .slide-hope__media--mobile-contain .slide-hope__image {
       width: var(--sh-contain-w-mobile, 100%);
+      height: auto;
       aspect-ratio: var(--sh-img-ratio-mobile);
+      border-radius: var(--sh-radius, 24px);
     }
   }
 {% endstylesheet %}
@@ -691,12 +741,12 @@
         },
         {
           "type": "header",
-          "content": "Ajuste"
+          "content": "Escritorio"
         },
         {
           "type": "select",
           "id": "width",
-          "label": "Ancho",
+          "label": "Ancho escritorio",
           "options": [
             { "value": "centered", "label": "Centrado (ancho de página)" },
             { "value": "fullscreen", "label": "Fullscreen (ancho completo)" }
@@ -706,7 +756,7 @@
         {
           "type": "select",
           "id": "height_unit",
-          "label": "Altura",
+          "label": "Altura escritorio",
           "options": [
             { "value": "auto", "label": "Según la imagen" },
             { "value": "px", "label": "Píxeles (px)" },
@@ -718,7 +768,7 @@
         {
           "type": "range",
           "id": "height_desktop",
-          "label": "Altura escritorio",
+          "label": "Valor altura escritorio",
           "min": 10,
           "max": 1000,
           "step": 10,
@@ -727,24 +777,69 @@
           "visible_if": "{{ block.settings.height_unit != 'auto' }}"
         },
         {
-          "type": "range",
-          "id": "height_mobile",
-          "label": "Altura móvil",
-          "min": 10,
-          "max": 1000,
-          "step": 10,
-          "default": 300,
-          "visible_if": "{{ block.settings.height_unit != 'auto' }}"
-        },
-        {
           "type": "select",
           "id": "fit",
-          "label": "Encaje (object-fit)",
+          "label": "Encaje escritorio (object-fit)",
           "options": [
             { "value": "cover", "label": "Cubrir (cover)" },
             { "value": "contain", "label": "Contener (contain)" }
           ],
           "default": "cover"
+        },
+        {
+          "type": "header",
+          "content": "Móvil",
+          "info": "Se aplica en pantallas de 749 px o menos."
+        },
+        {
+          "type": "select",
+          "id": "width_mobile",
+          "label": "Ancho móvil",
+          "options": [
+            { "value": "same", "label": "Igual que escritorio" },
+            { "value": "centered", "label": "Centrado (ancho de página)" },
+            { "value": "fullscreen", "label": "Fullscreen (ancho completo)" }
+          ],
+          "default": "same"
+        },
+        {
+          "type": "select",
+          "id": "height_unit_mobile",
+          "label": "Altura móvil",
+          "options": [
+            { "value": "same", "label": "Igual que escritorio" },
+            { "value": "auto", "label": "Según la imagen" },
+            { "value": "px", "label": "Píxeles (px)" },
+            { "value": "vh", "label": "Alto del viewport (vh)" },
+            { "value": "vw", "label": "Ancho del viewport (vw)" }
+          ],
+          "default": "same"
+        },
+        {
+          "type": "range",
+          "id": "height_mobile",
+          "label": "Valor altura móvil",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "default": 300,
+          "info": "En vh/vw los valores mayores a 100 se limitan a 100.",
+          "visible_if": "{{ block.settings.height_unit_mobile == 'px' or block.settings.height_unit_mobile == 'vh' or block.settings.height_unit_mobile == 'vw' or block.settings.height_unit_mobile == 'same' and block.settings.height_unit != 'auto' }}"
+        },
+        {
+          "type": "select",
+          "id": "fit_mobile",
+          "label": "Encaje móvil (object-fit)",
+          "options": [
+            { "value": "same", "label": "Igual que escritorio" },
+            { "value": "cover", "label": "Cubrir (cover)" },
+            { "value": "contain", "label": "Contener (contain)" }
+          ],
+          "default": "same"
+        },
+        {
+          "type": "header",
+          "content": "Encuadre"
         },
         {
           "type": "select",
