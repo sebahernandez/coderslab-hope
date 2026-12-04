@@ -62,10 +62,10 @@
       ],
       "name": "Slide Hope",
       "settings": {
-        "mode": "fixed",
+        "mode": "slide",
         "radius": 24,
         "color_scheme": "",
-        "autoplay": false,
+        "autoplay": true,
         "autoplay_speed": 5,
         "icons_style": "arrows_large",
         "slideshow_controls_style": "dots",
