@@ -16,8 +16,8 @@
           "type": "image",
           "settings": {
             "image_desktop": "shopify://shop_images/Banner3.png",
-            "alt": "",
-            "link": "",
+            "alt": "helado hope alegria",
+            "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "auto",
             "height_desktop": 450,
@@ -30,8 +30,8 @@
           "type": "image",
           "settings": {
             "image_desktop": "shopify://shop_images/Banner2.png",
-            "alt": "",
-            "link": "",
+            "alt": "helado hope",
+            "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "auto",
             "height_desktop": 450,
