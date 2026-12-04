@@ -12,24 +12,53 @@
     "slide_hope_iDJtCQ": {
       "type": "slide-hope",
       "blocks": {
-        "image_jiKRDC": {
+        "image_ktTUrE": {
           "type": "image",
           "settings": {
-            "image_desktop": "shopify://shop_images/hero-home-desktop.avif",
-            "image_mobile": "shopify://shop_images/hero-home-movil.avif",
-            "alt": "helado barquilla hope",
+            "image_desktop": "shopify://shop_images/Banner3.png",
+            "alt": "",
+            "link": "",
+            "width": "centered",
+            "height_unit": "auto",
+            "height_desktop": 450,
+            "height_mobile": 300,
+            "fit": "cover",
+            "position": "auto"
+          }
+        },
+        "image_KfdUxy": {
+          "type": "image",
+          "settings": {
+            "image_desktop": "shopify://shop_images/Banner2.png",
+            "alt": "",
+            "link": "",
+            "width": "centered",
+            "height_unit": "auto",
+            "height_desktop": 450,
+            "height_mobile": 300,
+            "fit": "cover",
+            "position": "auto"
+          }
+        },
+        "image_FkHkAq": {
+          "type": "image",
+          "settings": {
+            "image_desktop": "shopify://shop_images/Banner1.png",
+            "alt": "helado hope alegria",
             "link": "shopify://products/helado-hope",
             "width": "centered",
-            "height_unit": "px",
-            "height_desktop": 680,
-            "height_mobile": 450,
+            "height_unit": "auto",
+            "height_desktop": 450,
+            "height_mobile": 300,
             "fit": "cover",
-            "position": "center"
+            "position": "auto"
           }
         }
       },
       "block_order": [
-        "image_jiKRDC"
+        "image_ktTUrE",
+        "image_KfdUxy",
+        "image_FkHkAq"
       ],
       "name": "Slide Hope",
       "settings": {
@@ -853,11 +882,34 @@
     "modal_descuento_Hm1xQ2": {
       "type": "modal-descuento",
       "settings": {
-        "title": "Obtén un 10% de descuento en tu próxima compra",
         "image": "shopify://shop_images/desktop-promo-modal.avif",
         "image_mobile": "shopify://shop_images/promo-movil.webp",
-        "endpoint_url": "https://club.rosettamarketgroup.com/api/v1/formularios/registro-qr-10-hope/suscripciones",
+        "title": "Obtén un 10% de descuento en tu próxima compra",
+        "subtitle": "Déjanos tus datos y te enviaremos tu cupón por correo.",
+        "button_text": "Quiero mi descuento",
+        "sending_label": "Enviando...",
+        "close_label": "Cerrar",
+        "label_first_name": "Nombre",
+        "label_last_name": "Apellido",
+        "label_visitor_type": "¿Local o turista?",
+        "label_local": "Local",
+        "label_tourist": "Turista",
+        "label_birthday": "Fecha de cumpleaños",
+        "label_phone": "Teléfono",
+        "label_email": "Correo electrónico",
+        "label_accepts_email": "Quiero recibir información por correo",
+        "label_accepts_sms": "Quiero recibir información por SMS",
+        "success_eyebrow": "¡Gracias, [nombre]!",
+        "success_eyebrow_color": "#e879c6",
+        "success_title": "Revisa tu correo",
         "success_message": "Tu cupón de 10% de descuento será enviado a [email]. Es válido por 5 días. Si no lo ves en unos minutos, revisa tu carpeta de spam.",
+        "success_button": "Entendido",
+        "error_message": "No pudimos enviar tus datos. Inténtalo de nuevo.",
+        "validation_required": "Completa este campo.",
+        "validation_email": "Ingresa un correo válido.",
+        "validation_phone": "Ingresa un teléfono válido.",
+        "validation_date": "Ingresa una fecha válida.",
+        "endpoint_url": "https://club.rosettamarketgroup.com/api/v1/formularios/registro-qr-10-hope/suscripciones",
         "delay": 1,
         "frequency_days": 7,
         "color_scheme": "scheme-1"
