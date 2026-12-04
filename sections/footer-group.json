@@ -41,9 +41,21 @@
             "content_alignment": "center"
           },
           "blocks": {}
+        },
+        "divider_boletin_top": {
+          "type": "_divider",
+          "settings": {
+            "thickness": 1,
+            "corner_radius": "square",
+            "width_percent": 100,
+            "padding-block-start": 0,
+            "padding-block-end": 32
+          },
+          "blocks": {}
         }
       },
       "block_order": [
+        "divider_boletin_top",
         "email_signup_GfLLyk"
       ],
       "name": "t:names.email_signup",
