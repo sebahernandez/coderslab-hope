@@ -56,7 +56,7 @@
             const privacy = shopify.customerPrivacy;
             if (!privacy) return;
             const analytics = privacy.analyticsProcessingAllowed();
-            const marketing = privacy.marketingAllowed();
+            const marketing = privacy.marketingAllowed() && privacy.saleOfDataAllowed();
             consent('consent', 'update', {
               analytics_storage: analytics ? 'granted' : 'denied',
               ad_storage: marketing ? 'granted' : 'denied',
@@ -71,9 +71,49 @@
             document.head.appendChild(script);
           }
 
+          function publish(eventName) {
+            if (!shopify.customerPrivacy?.analyticsProcessingAllowed()) return;
+            if (loaded && shopify.customerPrivacy.marketingAllowed() && shopify.customerPrivacy.saleOfDataAllowed()) {
+              dataLayer.push({ event: eventName });
+            }
+            shopify.analytics?.publish(eventName, {});
+          }
+
+          document.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!link) return;
+            const host = link.hostname;
+            if (host === 'wa.me' || host === 'whatsapp.com' || host.endsWith('.whatsapp.com')) {
+              publish('whatsapp_click');
+            }
+          }, true);
+
+          const contactSelector = '#contact-split-form';
+          const contactKey = 'storefront:contact-pending';
+          document.addEventListener('submit', (event) => {
+            if (!event.target.matches(contactSelector) || !shopify.customerPrivacy?.analyticsProcessingAllowed()) return;
+            try { sessionStorage.setItem(contactKey, String(Date.now())); } catch {}
+          }, true);
+
+          function trackContactSuccess() {
+            const success = document.querySelector(contactSelector + ' .contact-split__success');
+            if (!success?.textContent.trim()) return;
+            try {
+              const submittedAt = Number(sessionStorage.getItem(contactKey));
+              sessionStorage.removeItem(contactKey);
+              if (submittedAt > Date.now() - 30 * 60 * 1000) publish('contact_form_submit');
+            } catch {}
+          }
+
           document.addEventListener('visitorConsentCollected', updateConsent);
           shopify.loadFeatures([{ name: 'consent-tracking-api', version: '1.0' }], (error) => {
-            if (!error) updateConsent();
+            if (error) return;
+            updateConsent();
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', trackContactSuccess, { once: true });
+            } else {
+              trackContactSuccess();
+            }
           });
         })();
       </script>
