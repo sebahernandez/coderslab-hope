@@ -79,7 +79,7 @@
         "radius": 24,
         "color_scheme": "",
         "autoplay": true,
-        "autoplay_speed": 4,
+        "autoplay_speed": 3,
         "fade_duration": 0.6,
         "icons_style": "none",
         "slideshow_controls_style": "dots",
