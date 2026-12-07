@@ -35,6 +35,49 @@
     {{ 'toppings-customizer.css' | asset_url | stylesheet_tag }} <script src="{{ 'hope-preview-loader.js' | asset_url }}" defer></script> <script src="{{ 'toppings-customizer.js' | asset_url }}" defer></script>
 
     {{ content_for_header }}
+    {% unless request.design_mode %}
+      <script id="hope-storefront-gtm">
+        (() => {
+          const containerId = 'GTM-PBJ7BSGS';
+          const shopify = window.Shopify;
+          if (!shopify || !shopify.loadFeatures) return;
+
+          const dataLayer = window.dataLayer = window.dataLayer || [];
+          function consent() { dataLayer.push(arguments); }
+          consent('consent', 'default', {
+            analytics_storage: 'denied', ad_storage: 'denied',
+            ad_user_data: 'denied', ad_personalization: 'denied',
+          });
+          // Keep the published all-click conversion out of the storefront.
+          dataLayer.push({ 'gtm.blocklist': ['awct'] });
+
+          let loaded = false;
+          function updateConsent() {
+            const privacy = shopify.customerPrivacy;
+            if (!privacy) return;
+            const analytics = privacy.analyticsProcessingAllowed();
+            const marketing = privacy.marketingAllowed();
+            consent('consent', 'update', {
+              analytics_storage: analytics ? 'granted' : 'denied',
+              ad_storage: marketing ? 'granted' : 'denied',
+              ad_user_data: 'denied', ad_personalization: 'denied',
+            });
+            if (loaded || !analytics || !marketing) return;
+            loaded = true;
+            dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+            const script = document.createElement('script');
+            script.async = true;
+            script.src = 'https://www.googletagmanager.com/gtm.js?id=' + containerId;
+            document.head.appendChild(script);
+          }
+
+          document.addEventListener('visitorConsentCollected', updateConsent);
+          shopify.loadFeatures([{ name: 'consent-tracking-api', version: '1.0' }], (error) => {
+            if (!error) updateConsent();
+          });
+        })();
+      </script>
+    {% endunless %}
     {% if shop.permanent_domain == 'hopesweet.myshopify.com' %}
   <script
     src="https://back.hopeicecream.shop/api/v1/shopify/cart-handoff/cart-handoff-script"
