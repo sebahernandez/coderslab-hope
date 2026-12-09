@@ -286,7 +286,7 @@
           "settings": {
             "product": "helado-hope",
             "description_words": 15,
-            "image": "shopify://shop_images/Helado-Hope.avif",
+            "image": "shopify://shop_images/Hope.jpg",
             "image_alt": "",
             "image_ratio": "1.25",
             "image_fit": "cover",
@@ -343,7 +343,7 @@
           "settings": {
             "product": "mixo-hope",
             "description_words": 15,
-            "image": "shopify://shop_images/Mixo-Hope.avif",
+            "image": "shopify://shop_images/Mixo_9eca04f0-62d9-43b0-9a48-ac5d7f03f19a.jpg",
             "image_alt": "",
             "image_ratio": "1.25",
             "image_fit": "cover",
@@ -400,7 +400,7 @@
           "settings": {
             "product": "milkshake",
             "description_words": 15,
-            "image": "shopify://shop_images/Milkshakes.avif",
+            "image": "shopify://shop_images/Milkshake_0bda421a-fa4b-452a-9a30-374389d622f9.jpg",
             "image_alt": "",
             "image_ratio": "1.25",
             "image_fit": "cover",
@@ -457,7 +457,7 @@
           "settings": {
             "product": "barquillo",
             "description_words": 15,
-            "image": "shopify://shop_images/Barquilla.avif",
+            "image": "shopify://shop_images/Barquilla.jpg",
             "image_alt": "",
             "image_ratio": "1.25",
             "image_fit": "cover",
