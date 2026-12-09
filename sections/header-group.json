@@ -24,7 +24,8 @@
             "weight": "",
             "letter_spacing": "normal",
             "case": "none"
-          }
+          },
+          "blocks": {}
         }
       },
       "block_order": [
@@ -33,7 +34,7 @@
       "settings": {
         "speed": 5,
         "section_width": "page-width",
-        "color_scheme": "scheme-4",
+        "color_scheme": "scheme-boletin",
         "divider_width": 0,
         "padding-block-start": 10,
         "padding-block-end": 10
