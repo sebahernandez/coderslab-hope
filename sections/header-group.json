@@ -125,7 +125,7 @@
         "glass_shadow_color": "",
         "glass_shadow_opacity": 0,
         "header_band_enable": true,
-        "header_band_color": "#ffdeeb",
+        "header_band_color": "#FFE9F2",
         "header_min_height": 0,
         "custom_spacing": false,
         "padding-block-start": 12,
