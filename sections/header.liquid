@@ -829,6 +829,34 @@
     padding-block-start: var(--header-flow-offset);
   }
 
+  /* Con barra de anuncios encima, un header fijo en top: 0 la taparía. El header
+   * vuelve al flujo como sticky: la barra se ve arriba, se va con el scroll y el
+   * header queda pegado arriba. --header-flow-offset pasa a medir todo lo que el
+   * grupo del header ocupa en el flujo (barra + header con franja, o solo barra
+   * sin franja) para que las páginas que lo restan no dupliquen el espacio. */
+  body:has(#header-group .announcement-bar) .header-section:has(> #header-component.header--glass) {
+    position: sticky;
+    top: 0;
+  }
+
+  body:has(#header-group .announcement-bar):has(#header-component.header--glass) {
+    --header-flow-offset: calc(var(--header-group-height) - var(--header-height));
+  }
+
+  /* Sin franja, el vidrio sigue flotando sobre el contenido: no reserva su alto. */
+  body:has(#header-group .announcement-bar) .header-section:has(> #header-component.header--glass:not(.header--band)) {
+    margin-block-end: calc(var(--header-height) * -1);
+  }
+
+  /* Con franja, el header sticky ya ocupa su alto en el flujo. */
+  body:has(#header-group .announcement-bar):has(#header-component.header--band.header--glass) {
+    --header-flow-offset: var(--header-group-height);
+  }
+
+  body:has(#header-group .announcement-bar):has(#header-component.header--band.header--glass) main {
+    padding-block-start: 0;
+  }
+
   .header.header--min-height .header__columns {
     min-height: var(--header-min-height);
     align-items: center;
