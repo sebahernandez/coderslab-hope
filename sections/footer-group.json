@@ -14,12 +14,25 @@
     "section_UQAVzq": {
       "type": "section",
       "blocks": {
+        "divider_boletin_top": {
+          "type": "_divider",
+          "settings": {
+            "thickness": 1,
+            "corner_radius": "square",
+            "width_percent": 100,
+            "padding-block-start": 0,
+            "padding-block-end": 32
+          },
+          "blocks": {}
+        },
         "email_signup_GfLLyk": {
           "type": "email-signup",
           "settings": {
             "title": "Boletín de Hope",
             "title_font_size": 32,
             "title_type_preset": "h2",
+            "text": "<p>Recibe por correo nuestros nuevos sabores y promociones.</p>",
+            "content_alignment": "center",
             "width": "custom",
             "custom_width": 50,
             "inherit_color_scheme": true,
@@ -36,20 +49,7 @@
             "padding-block-start": 0,
             "padding-block-end": 0,
             "padding-inline-start": 0,
-            "padding-inline-end": 0,
-            "text": "<p>Recibe por correo nuestros nuevos sabores y promociones.</p>",
-            "content_alignment": "center"
-          },
-          "blocks": {}
-        },
-        "divider_boletin_top": {
-          "type": "_divider",
-          "settings": {
-            "thickness": 1,
-            "corner_radius": "square",
-            "width_percent": 100,
-            "padding-block-start": 0,
-            "padding-block-end": 32
+            "padding-inline-end": 0
           },
           "blocks": {}
         }
@@ -71,7 +71,7 @@
         "section_width": "page-width",
         "section_height": "",
         "section_height_custom": 50,
-        "color_scheme": "scheme-boletin",
+        "color_scheme": "scheme-2",
         "background_media": "none",
         "video_position": "cover",
         "background_image_position": "cover",
