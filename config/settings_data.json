@@ -432,10 +432,10 @@
       },
       "scheme-boletin": {
         "settings": {
-          "background": "#FFA4C3D9",
+          "background": "#FF92BCD9",
           "foreground_heading": "#000000",
           "foreground": "#FFFFFF",
-          "primary": "#000000cf",
+          "primary": "#FFA4C3",
           "primary_hover": "#000000",
           "border": "#63002226",
           "shadow": "#000000",
