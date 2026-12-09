@@ -37,6 +37,7 @@
         "speed": 5,
         "section_width": "page-width",
         "color_scheme": "scheme-boletin",
+        "background_color": "#C93573",
         "divider_width": 0,
         "padding-block-start": 10,
         "padding-block-end": 10

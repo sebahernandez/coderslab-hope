@@ -96,9 +96,14 @@ Dos cambios acotados, ambos inactivos para la sección `marquee` existente salvo
   `anchoDeContent / pps` (segundos, sin `ceil`, mínimo 1). Sin el atributo, se mantiene la fórmula actual
   con `data-speed-factor`. Como `content` siempre cubre al menos el viewport, el ritmo es constante en
   móvil y escritorio.
-- **Clones inertes**: las repeticiones añadidas por `#addRepeatedItems()` y la copia de
-  `#duplicateContent()` reciben `aria-hidden="true"` e `inert`. Solo el primer `marquee__repeated-items`
-  queda accesible. Beneficia también a la sección `marquee` (antes los enlaces clonados eran tabulables).
+- **Clones decorativos**: las repeticiones añadidas por `#addRepeatedItems()` y la copia de
+  `#duplicateContent()` reciben `aria-hidden="true"` y sus elementos enfocables `tabindex="-1"`. Solo el
+  primer `marquee__repeated-items` queda accesible, pero todos los enlaces visibles siguen clickeables.
+  Se descartó `inert` (primera versión): también bloquea el clic, y el número visible casi siempre es
+  una copia (detectado en vivo, 2026-12-09).
+- **Fondo**: `blocks/_marquee.liquid` compila `marquee-component { background-color: var(--color-background) }`;
+  la barra lo anula con `.announcement-bar .announcement-marquee { background-color: transparent }`, porque
+  el fondo del esquema ya lo pinta la sección y un color con alfa se duplicaba en una franja más oscura.
 
 *Alternativa descartada:* subclase o componente nuevo `announcement-marquee`. Duplica clonado, resize y
 frenado; la extensión por atributo es más pequeña y mantiene un solo dueño del comportamiento.

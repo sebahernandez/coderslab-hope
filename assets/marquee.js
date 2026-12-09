@@ -140,9 +140,7 @@ class MarqueeComponent extends Component {
 
     const clone = /** @type {HTMLElement} */ (this.refs.content.cloneNode(true));
 
-    clone.setAttribute('aria-hidden', 'true');
-    // Hope extension: keep the cloned loop out of the tab order.
-    clone.setAttribute('inert', '');
+    hideDecorativeCopy(clone);
     clone.removeAttribute('ref');
 
     this.refs.wrapper.appendChild(clone);
@@ -157,9 +155,7 @@ class MarqueeComponent extends Component {
     for (let i = 0; i < numberOfCopies - 1; i++) {
       const clone = /** @type {HTMLElement} */ (wrapper.cloneNode(true));
 
-      // Hope extension: repeated copies are decorative; only the first group stays accessible.
-      clone.setAttribute('aria-hidden', 'true');
-      clone.setAttribute('inert', '');
+      hideDecorativeCopy(clone);
       content.appendChild(clone);
     }
   }
@@ -179,6 +175,19 @@ class MarqueeComponent extends Component {
       content.firstElementChild instanceof HTMLElement ? content.firstElementChild.offsetWidth : 1;
 
     return marqueeRepeatedItemWidth === 0 ? 1 : Math.ceil(marqueeWidth / marqueeRepeatedItemWidth);
+  }
+}
+
+/**
+ * Hope extension: hides a cloned marquee copy from assistive tech and the tab order while keeping
+ * its links clickable (`inert` would also block pointer clicks on the visible copies).
+ * @param {HTMLElement} copy - The cloned element.
+ */
+function hideDecorativeCopy(copy) {
+  copy.setAttribute('aria-hidden', 'true');
+
+  for (const focusable of copy.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')) {
+    focusable.setAttribute('tabindex', '-1');
   }
 }
 
