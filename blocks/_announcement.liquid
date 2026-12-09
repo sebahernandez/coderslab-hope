@@ -16,13 +16,13 @@
 
 {%- unless plain_text == '' -%}
   {%- if section.settings.animation_mode == 'marquee' -%}
+    {%- # No custom-font-weight: it reads an undefined --weight and resets the weight set by custom-typography. -%}
     <span
       class="
         announcement-marquee__item
         text-block--{{ block.id }}
         custom-typography
         {% if block.settings.font_size != "" %}custom-font-size{% endif %}
-        {% if block.settings.weight != "" %}custom-font-weight{% endif %}
       "
       style="{% render 'typography-style', settings: block.settings, preset: 'custom' %}"
       {{ block.shopify_attributes }}
