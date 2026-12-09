@@ -11,6 +11,34 @@
   "type": "header",
   "name": "Header",
   "sections": {
+    "header_announcements": {
+      "type": "header-announcements",
+      "blocks": {
+        "announcement_whatsapp": {
+          "type": "_announcement",
+          "settings": {
+            "text": "Haz tu pedido online, entrega en todo Tucacas. <a href=\"https://api.whatsapp.com/send/?phone=584247941115&text&type=phone_number&app_absent=0\" target=\"_blank\" title=\"WhatsApp\">aquí</a>",
+            "link": "",
+            "font": "var(--font-body--family)",
+            "font_size": "0.875rem",
+            "weight": "",
+            "letter_spacing": "normal",
+            "case": "none"
+          }
+        }
+      },
+      "block_order": [
+        "announcement_whatsapp"
+      ],
+      "settings": {
+        "speed": 5,
+        "section_width": "page-width",
+        "color_scheme": "scheme-4",
+        "divider_width": 0,
+        "padding-block-start": 10,
+        "padding-block-end": 10
+      }
+    },
     "header_section": {
       "type": "header",
       "blocks": {
@@ -116,6 +144,7 @@
     }
   },
   "order": [
+    "header_announcements",
     "header_section"
   ]
 }
