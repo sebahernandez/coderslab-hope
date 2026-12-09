@@ -17,7 +17,7 @@
         "announcement_whatsapp": {
           "type": "_announcement",
           "settings": {
-            "text": "Haz tu pedido online, entrega en todo Tucacas. <a href=\"https://api.whatsapp.com/send/?phone=584247941115&text&type=phone_number&app_absent=0\" target=\"_blank\" title=\"WhatsApp\">aquí</a>",
+            "text": "Haz tu pedido online, entrega en todo Tucacas. <a href=\"https://wa.me/584247941115\" target=\"_blank\" title=\"WhatsApp\">+58 424 794 1115</a>",
             "link": "",
             "font": "var(--font-body--family)",
             "font_size": "0.875rem",
@@ -32,6 +32,8 @@
         "announcement_whatsapp"
       ],
       "settings": {
+        "animation_mode": "marquee",
+        "marquee_speed": 5,
         "speed": 5,
         "section_width": "page-width",
         "color_scheme": "scheme-boletin",

@@ -95,6 +95,14 @@ class MarqueeComponent extends Component {
   }
 
   #calculateSpeed() {
+    // Hope extension: constant speed in px/s, independent of viewport and text length.
+    const pixelsPerSecond = Number(this.getAttribute('data-speed-pps'));
+
+    if (pixelsPerSecond > 0) {
+      const contentWidth = this.refs.content.offsetWidth;
+      return Math.max(1, Number((contentWidth / pixelsPerSecond).toFixed(2)));
+    }
+
     const speedFactor = Number(this.getAttribute('data-speed-factor'));
     const marqueeWidth = this.offsetWidth;
     const speed = Math.ceil(marqueeWidth / speedFactor / 2);
@@ -133,6 +141,8 @@ class MarqueeComponent extends Component {
     const clone = /** @type {HTMLElement} */ (this.refs.content.cloneNode(true));
 
     clone.setAttribute('aria-hidden', 'true');
+    // Hope extension: keep the cloned loop out of the tab order.
+    clone.setAttribute('inert', '');
     clone.removeAttribute('ref');
 
     this.refs.wrapper.appendChild(clone);
@@ -145,7 +155,11 @@ class MarqueeComponent extends Component {
     if (!wrapper) return;
 
     for (let i = 0; i < numberOfCopies - 1; i++) {
-      const clone = wrapper.cloneNode(true);
+      const clone = /** @type {HTMLElement} */ (wrapper.cloneNode(true));
+
+      // Hope extension: repeated copies are decorative; only the first group stays accessible.
+      clone.setAttribute('aria-hidden', 'true');
+      clone.setAttribute('inert', '');
       content.appendChild(clone);
     }
   }

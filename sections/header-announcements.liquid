@@ -1,6 +1,24 @@
+{% comment %}
+  Section contract.
+  Announcement bar for the header group. Renders `_announcement` blocks in one of two modes,
+  selected by the `animation_mode` setting:
+  - marquee (default): blocks are shown inline, separated by "|", scrolling right to left in an
+    infinite loop. Reuses `<marquee-component>` (assets/marquee.js) with `data-speed-pps` so the
+    speed in px/s is constant across viewports. Pauses on hover and keyboard focus; static with
+    prefers-reduced-motion. Cloned repetitions are aria-hidden and inert.
+  - static: the original slideshow, one centered announcement at a time, with arrows and autoplay
+    (`speed` seconds) when there is more than one block.
+  @example
+  <!-- Add the section to the header group and add one or more "Announcement" blocks. -->
+{% endcomment %}
 
-
-{% if section.blocks.size > 1 %}
+{% if section.settings.animation_mode == 'marquee' %}
+  <script
+    src="{{ 'marquee.js' | asset_url }}"
+    type="module"
+    fetchpriority="low"
+  ></script>
+{% elsif section.blocks.size > 1 %}
   <script
     src="{{ 'announcement-bar.js' | asset_url }}"
     type="module"
@@ -8,34 +26,60 @@
   ></script>
 {% endif %}
 
+{%- # Shopify allows a single content_for 'blocks' per file; both modes reuse this capture. -%}
+{%- capture blocks_html -%}
+  {% content_for 'blocks' %}
+{%- endcapture -%}
+
 <div class="section-background color-{{ section.settings.color_scheme }}"></div>
 <aside
   class="announcement-bar spacing-style section section--{{ section.settings.section_width }} color-{{ section.settings.color_scheme }}"
   style="{% render 'spacing-padding', settings: section.settings %}; --border-bottom-width: {{ section.settings.divider_width }}px;"
 >
-  {% liquid
-    assign autoplay = false
-    assign show_arrows = false
-    if section.blocks.size > 1
-      assign autoplay = true
-      assign show_arrows = true
-    endif
-  %}
+  {% if section.settings.animation_mode == 'marquee' %}
+    <marquee-component
+      class="announcement-marquee"
+      data-speed-pps="{{ section.settings.marquee_speed | default: 5 | times: 12 }}"
+    >
+      <div
+        class="marquee__wrapper"
+        ref="wrapper"
+      >
+        <div
+          class="marquee__content"
+          ref="content"
+        >
+          <div class="marquee__repeated-items">
+            {{ blocks_html }}
+          </div>
+        </div>
+      </div>
+    </marquee-component>
+  {% else %}
+    {% liquid
+      assign autoplay = false
+      assign show_arrows = false
+      if section.blocks.size > 1
+        assign autoplay = true
+        assign show_arrows = true
+      endif
+    %}
 
-  <announcement-bar-component
-    class="announcement-bar__slider"
-    {% if autoplay == true %}
-      autoplay="{{ section.settings.speed }}" aria-live="polite"
-    {% endif %}
-  >
-    {% if show_arrows %}
-      {% render 'slideshow-arrows', icon_style: 'chevron' %}
-    {% endif %}
+    <announcement-bar-component
+      class="announcement-bar__slider"
+      {% if autoplay == true %}
+        autoplay="{{ section.settings.speed }}" aria-live="polite"
+      {% endif %}
+    >
+      {% if show_arrows %}
+        {% render 'slideshow-arrows', icon_style: 'chevron' %}
+      {% endif %}
 
-    <div class="announcement-bar__slides">
-      {% content_for 'blocks' %}
-    </div>
-  </announcement-bar-component>
+      <div class="announcement-bar__slides">
+        {{ blocks_html }}
+      </div>
+    </announcement-bar-component>
+  {% endif %}
 </aside>
 
 {% stylesheet %}
@@ -120,6 +164,49 @@
     position: absolute;
     inset: 0;
   }
+  /* Marquee mode */
+  .announcement-marquee {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+
+    @media screen and (max-width: 749px) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .announcement-marquee .marquee__wrapper {
+    display: flex;
+    width: fit-content;
+    white-space: nowrap;
+  }
+
+  .announcement-marquee .marquee__content,
+  .announcement-marquee .marquee__repeated-items {
+    display: flex;
+    min-width: max-content;
+    align-items: center;
+  }
+
+  /* Extra `.announcement-bar` scope outranks the compiled `marquee-component:not([data-disabled])`
+     rule from sections/marquee.liquid, which needs variables this bar does not define. */
+  @media (prefers-reduced-motion: no-preference) {
+    .announcement-bar .announcement-marquee .marquee__wrapper {
+      animation: announcement-marquee var(--marquee-speed, 30s) linear infinite;
+    }
+  }
+
+  .announcement-bar .announcement-marquee:focus-within .marquee__wrapper {
+    animation-play-state: paused;
+  }
+
+  @keyframes announcement-marquee {
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
 {% endstylesheet %}
 
 {% schema %}
@@ -135,13 +222,40 @@
   },
   "settings": [
     {
+      "type": "select",
+      "id": "animation_mode",
+      "label": "t:settings.animation_mode",
+      "options": [
+        {
+          "value": "marquee",
+          "label": "t:options.moving"
+        },
+        {
+          "value": "static",
+          "label": "t:options.static"
+        }
+      ],
+      "default": "marquee"
+    },
+    {
+      "type": "range",
+      "id": "marquee_speed",
+      "label": "t:settings.marquee_speed",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 5,
+      "visible_if": "{{ section.settings.animation_mode == 'marquee' }}"
+    },
+    {
       "type": "range",
       "id": "speed",
       "label": "t:settings.speed",
       "min": 2,
       "max": 10,
       "default": 5,
-      "unit": "sec"
+      "unit": "sec",
+      "visible_if": "{{ section.settings.animation_mode == 'static' }}"
     },
     {
       "type": "header",

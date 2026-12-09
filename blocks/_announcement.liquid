@@ -1,9 +1,45 @@
+{% doc %}
+  Renders a single announcement inside the header announcement bar.
+
+  In the section's static mode it renders a slideshow slide (with an optional overlay link).
+  In marquee mode (`section.settings.animation_mode == 'marquee'`) it renders an inline item
+  followed by a decorative `|` separator, so the cloned loop reads "A | A | ...".
+
+  @example
+  {% content_for 'block', type: '_announcement', id: 'announcement' %}
+{% enddoc %}
+
 
 
 {% assign plain_text = block.settings.text | strip_newlines | strip_html | strip %}
 {%- assign block_index = section.blocks | find_index: 'id', block.id -%}
 
 {%- unless plain_text == '' -%}
+  {%- if section.settings.animation_mode == 'marquee' -%}
+    <span
+      class="
+        announcement-marquee__item
+        text-block--{{ block.id }}
+        custom-typography
+        {% if block.settings.font_size != "" %}custom-font-size{% endif %}
+        {% if block.settings.weight != "" %}custom-font-weight{% endif %}
+      "
+      style="{% render 'typography-style', settings: block.settings, preset: 'custom' %}"
+      {{ block.shopify_attributes }}
+    >
+      <span class="announcement-marquee__text">
+        {%- if block.settings.link != blank -%}
+          <a href="{{ block.settings.link }}">{{ block.settings.text }}</a>
+        {%- else -%}
+          {{ block.settings.text }}
+        {%- endif -%}
+      </span>
+      <span
+        class="announcement-marquee__separator"
+        aria-hidden="true"
+      >|</span>
+    </span>
+  {%- else -%}
   <slideshow-slide
     ref="slides[]"
     class="
@@ -40,9 +76,29 @@
       </a>
     {% endif %}
   </slideshow-slide>
+  {%- endif -%}
 {%- endunless -%}
 
 {% stylesheet %}
+  /* Marquee mode: inline item + separator (cloned by marquee.js). */
+  .announcement-marquee__item {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    color: inherit;
+    line-height: 1;
+  }
+
+  .announcement-marquee__text a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .announcement-marquee__separator {
+    padding-inline: var(--gap-lg);
+  }
+
   .text-block {
     width: var(--width);
     max-width: 100%;
