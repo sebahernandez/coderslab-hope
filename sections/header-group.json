@@ -37,7 +37,7 @@
         "speed": 5,
         "section_width": "page-width",
         "color_scheme": "scheme-boletin",
-        "background_color": "#C93573",
+        "background_color": "#6B0F3A",
         "divider_width": 0,
         "padding-block-start": 10,
         "padding-block-end": 10
@@ -128,7 +128,7 @@
         "glass_shadow_color": "",
         "glass_shadow_opacity": 0,
         "header_band_enable": true,
-        "header_band_color": "#FFE9F2",
+        "header_band_color": "#ffe9f2",
         "header_min_height": 0,
         "custom_spacing": false,
         "padding-block-start": 12,
