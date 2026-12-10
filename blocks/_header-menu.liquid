@@ -597,7 +597,9 @@
     --hope-menu-pink: #e91e8c;
     --hope-menu-pink-soft: #fbe0ec;
     --hope-menu-pink-line: #f0d6e0;
-    --hope-menu-panel-radius: 24px;
+    --hope-menu-pink-hover: color-mix(in srgb, var(--hope-menu-pink-soft) 45%, var(--color-background));
+    --hope-menu-arrow-shift: 4px;
+    --hope-menu-panel-radius: 20px;
     --hope-menu-row-radius: 16px;
     --hope-menu-thumb-size: 56px;
     --hope-menu-thumb-radius: 12px;
@@ -619,7 +621,7 @@
     and replaced by an opacity + translate entrance; visibility is still toggled by the rules above.
   */
   .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) {
-    min-inline-size: 300px;
+    min-inline-size: 320px;
     max-inline-size: min(92vw, 380px);
     padding-block-start: var(--padding-xs);
     padding-inline: 0;
@@ -642,7 +644,7 @@
 
   .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .menu-list__submenu-inner {
     display: block;
-    padding: var(--padding-2xl) var(--padding-xl) 0;
+    padding: var(--padding-2xl) var(--padding-xs) var(--padding-lg);
     background-color: var(--color-background);
     border: 1px solid var(--hope-menu-pink-line);
     border-radius: var(--hope-menu-panel-radius);
@@ -654,18 +656,16 @@
 
   /* Header */
   .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__panel-title {
-    margin: 0 0 var(--padding-md);
-    padding: 0 var(--padding-sm) var(--padding-lg);
-    border-block-end: 1px solid var(--hope-menu-pink-line);
+    margin: 0 0 var(--padding-lg);
+    padding: 0 var(--padding-md);
     font-family: var(--menu-child-font-family);
     font-style: var(--menu-child-font-style);
-    font-weight: 700;
-    font-size: var(--menu-font-lg--size);
-    line-height: var(--menu-font-lg--line-height);
-    letter-spacing: -0.01em;
+    font-weight: 400;
+    font-size: var(--font-size--sm);
+    line-height: 1.4;
     text-align: start;
     text-transform: none;
-    color: var(--hope-menu-burgundy);
+    color: rgb(var(--hope-menu-burgundy-rgb) / 0.72);
   }
 
   /* List: rows are spaced by gap instead of dividers */
@@ -684,11 +684,13 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: var(--padding-lg);
+    gap: var(--padding-md);
     inline-size: 100%;
     margin-inline: 0;
-    padding: var(--padding-sm);
+    padding: var(--padding-xs);
     border-radius: var(--hope-menu-row-radius);
+    font-size: var(--font-size--md);
+    font-weight: 500;
     color: var(--hope-menu-burgundy);
     transition: color var(--animation-speed-slow) var(--animation-easing),
       background-color var(--animation-speed-slow) var(--animation-easing);
@@ -696,8 +698,9 @@
     &:hover,
     &:focus-visible,
     &[aria-current='page'] {
-      background-color: var(--hope-menu-pink-soft);
+      background-color: var(--hope-menu-pink-hover);
       color: var(--hope-menu-burgundy);
+      font-weight: 600;
     }
 
     &:focus-visible {
@@ -719,6 +722,7 @@
     flex: none;
     inline-size: var(--hope-menu-thumb-size);
     block-size: var(--hope-menu-thumb-size);
+    border: 1px solid var(--hope-menu-pink-line);
     border-radius: var(--hope-menu-thumb-radius);
     background-color: var(--hope-menu-pink-soft);
     overflow: hidden;
@@ -743,50 +747,77 @@
 
   /* Arrow: pushed to the far end of the row, shifts on hover/focus (the caret icon is rotated by base.css) */
   .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link-arrow {
-    display: inline-flex;
+    display: inline-grid;
     flex: none;
-    margin-inline-start: auto;
+    margin-inline: auto var(--padding-2xs);
     color: var(--hope-menu-burgundy);
-    opacity: 0.7;
+  }
+
+  /* Chevron at rest, arrow on hover/focus/current: both stacked and crossfaded with a small slide */
+  .mega-menu__link-arrow-rest,
+  .mega-menu__link-arrow-active {
+    grid-area: 1 / 1;
     transition: transform var(--animation-speed-slow) var(--ease-out-cubic),
       opacity var(--animation-speed-slow) var(--animation-easing);
   }
 
-  .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row:is(:hover, :focus-visible) .mega-menu__link-arrow {
-    opacity: 1;
-    transform: translateX(4px);
+  .mega-menu__link-arrow-rest {
+    opacity: 0.6;
   }
 
-  [dir='rtl'] .menu-list__submenu .mega-menu__link-arrow svg {
+  .mega-menu__link-arrow-active {
+    opacity: 0;
+    transform: translateX(calc(var(--hope-menu-arrow-shift) * -1));
+  }
+
+  .mega-menu__link--row:is(:hover, :focus-visible, [aria-current='page']) .mega-menu__link-arrow-rest {
+    opacity: 0;
+    transform: translateX(var(--hope-menu-arrow-shift));
+  }
+
+  .mega-menu__link--row:is(:hover, :focus-visible, [aria-current='page']) .mega-menu__link-arrow-active {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  [dir='rtl'] .mega-menu__link-arrow {
+    --hope-menu-arrow-shift: -4px;
+  }
+
+  [dir='rtl'] .mega-menu__link-arrow-rest svg {
     transform: rotate(90deg);
   }
 
-  [dir='rtl'] .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row:is(:hover, :focus-visible) .mega-menu__link-arrow {
-    transform: translateX(-4px);
+  [dir='rtl'] .mega-menu__link-arrow-active svg {
+    transform: scaleX(-1);
   }
 
-  /* Wave: bleeds to the card edges at the bottom */
+  /* Wave: aligned with the row content, above the card's bottom padding */
   .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__wave {
     display: block;
-    inline-size: calc(100% + var(--padding-xl) * 2);
-    margin-block: var(--padding-lg) 0;
-    margin-inline: calc(var(--padding-xl) * -1);
+    inline-size: auto;
+    margin-block: var(--padding-xl) 0;
+    margin-inline: var(--padding-xs);
     color: var(--hope-menu-pink);
+    opacity: 0.45;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel),
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row,
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link-media .mega-menu__link-image,
-    .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link-arrow {
+    .mega-menu__link-arrow-rest,
+    .mega-menu__link-arrow-active {
       transition: none;
     }
 
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel),
-    .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row:is(:hover, :focus-visible) .mega-menu__link-image,
-    .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row:is(:hover, :focus-visible) .mega-menu__link-arrow,
-    [dir='rtl'] .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row:is(:hover, :focus-visible) .mega-menu__link-arrow {
+    .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row:is(:hover, :focus-visible) .mega-menu__link-image {
       transform: none;
+    }
+
+    .mega-menu__link-arrow {
+      --hope-menu-arrow-shift: 0px;
     }
   }
 
