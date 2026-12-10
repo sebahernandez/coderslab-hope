@@ -5,7 +5,9 @@
   - marquee (default): blocks are shown inline, separated by "|", scrolling right to left in an
     infinite loop. Reuses `<marquee-component>` (assets/marquee.js) with `data-speed-pps` so the
     speed in px/s is constant across viewports. Pauses on hover and keyboard focus; static with
-    prefers-reduced-motion. Cloned repetitions are aria-hidden and inert.
+    prefers-reduced-motion. Cloned repetitions are aria-hidden and out of the tab order. An inline
+    script fills the loop during parsing so it animates from the first paint; marquee.js then
+    takes over (resize, hover slow-down, font changes).
   - static: the original slideshow, one centered announcement at a time, with arrows and autoplay
     (`speed` seconds) when there is more than one block.
   @example
@@ -60,6 +62,37 @@
         </div>
       </div>
     </marquee-component>
+    {%- # Inline bootstrap: fills the loop while the page is parsed so the bar moves from the first paint. -%}
+    {%- # marquee.js loads deferred and takes over idempotently (resize, hover, font changes). -%}
+    <script>
+      (() => {
+        const marquee = document.currentScript?.previousElementSibling;
+        const content = marquee?.querySelector('.marquee__content');
+        const item = content?.firstElementChild;
+        const wrapper = content?.parentElement;
+
+        if (!marquee || !content || !item || !wrapper || !item.offsetWidth) return;
+
+        const decorativeCopy = (node) => {
+          const copy = node.cloneNode(true);
+          copy.setAttribute('aria-hidden', 'true');
+          copy.removeAttribute('ref');
+          for (const focusable of copy.querySelectorAll('a[href], button, [tabindex]')) {
+            focusable.setAttribute('tabindex', '-1');
+          }
+          return copy;
+        };
+
+        const copies = Math.ceil(marquee.offsetWidth / item.offsetWidth);
+        for (let i = 1; i < copies; i++) content.appendChild(decorativeCopy(item));
+        wrapper.appendChild(decorativeCopy(content));
+
+        const pixelsPerSecond = Number(marquee.dataset.speedPps) || 60;
+        const seconds = Math.max(1, Number((content.offsetWidth / pixelsPerSecond).toFixed(2)));
+        marquee.style.setProperty('--marquee-speed', `${seconds}s`);
+        marquee.setAttribute('data-marquee-ready', '');
+      })();
+    </script>
   {% else %}
     {% liquid
       assign autoplay = false
@@ -200,8 +233,13 @@
 
   /* Extra `.announcement-bar` scope outranks the compiled `marquee-component:not([data-disabled])`
      rule from sections/marquee.liquid, which needs variables this bar does not define. */
+  .announcement-bar .announcement-marquee .marquee__wrapper {
+    animation: none;
+  }
+
+  /* Animate only once the loop is filled (`data-marquee-ready`), so a half-built track never moves. */
   @media (prefers-reduced-motion: no-preference) {
-    .announcement-bar .announcement-marquee .marquee__wrapper {
+    .announcement-bar .announcement-marquee[data-marquee-ready] .marquee__wrapper {
       animation: announcement-marquee var(--marquee-speed, 30s) linear infinite;
     }
   }

@@ -23,9 +23,12 @@ class MarqueeComponent extends Component {
     const { content } = this.refs;
     if (content.firstElementChild?.children.length === 0) return;
 
-    this.#addRepeatedItems();
-    this.#duplicateContent();
-    this.#setSpeed();
+    this.#sync();
+
+    // Web fonts can change the text width after the first measurement.
+    document.fonts?.ready.then(() => {
+      if (this.isConnected) this.#sync();
+    });
 
     window.addEventListener('resize', this.#handleResize);
     this.addEventListener('pointerenter', this.#slowDown);
@@ -109,8 +112,25 @@ class MarqueeComponent extends Component {
     return speed;
   }
 
-  #handleResize = debounce(() => {
+  /** Last measured `marqueeWidth:itemWidth`, used to skip syncs that would change nothing. */
+  #lastMeasure = '';
+
+  /**
+   * Fills the marquee with enough copies for a seamless loop and updates the speed.
+   * Idempotent: it reuses copies already present (for example from an inline bootstrap script)
+   * and does nothing when neither the marquee nor the item width changed, so resize events that
+   * keep the width (mobile browser bars while scrolling) never restart the animation.
+   * @param {{ restart?: boolean }} [options] - Whether to restart the animation after a change.
+   */
+  #sync({ restart = false } = {}) {
     const { content } = this.refs;
+    const item = content.firstElementChild;
+    const itemWidth = item instanceof HTMLElement ? item.offsetWidth : 0;
+    const measure = `${this.offsetWidth}:${itemWidth}`;
+
+    if (measure === this.#lastMeasure) return;
+    this.#lastMeasure = measure;
+
     const newNumberOfCopies = this.#calculateNumberOfCopies();
     const currentNumberOfCopies = content.children.length;
 
@@ -122,8 +142,12 @@ class MarqueeComponent extends Component {
 
     this.#duplicateContent();
     this.#setSpeed();
-    this.#restartAnimation();
-  }, 250);
+    this.setAttribute('data-marquee-ready', '');
+
+    if (restart) this.#restartAnimation();
+  }
+
+  #handleResize = debounce(() => this.#sync({ restart: true }), 250);
 
   #restartAnimation() {
     const animations = this.refs.wrapper.getAnimations();
@@ -146,13 +170,16 @@ class MarqueeComponent extends Component {
     this.refs.wrapper.appendChild(clone);
   }
 
-  #addRepeatedItems(numberOfCopies = this.#calculateNumberOfCopies()) {
+  /**
+   * @param {number} numberOfCopies - How many copies of the first item to append.
+   */
+  #addRepeatedItems(numberOfCopies) {
     const { content } = this.refs;
     const wrapper = content.firstElementChild;
 
     if (!wrapper) return;
 
-    for (let i = 0; i < numberOfCopies - 1; i++) {
+    for (let i = 0; i < numberOfCopies; i++) {
       const clone = /** @type {HTMLElement} */ (wrapper.cloneNode(true));
 
       hideDecorativeCopy(clone);
@@ -160,7 +187,10 @@ class MarqueeComponent extends Component {
     }
   }
 
-  #removeRepeatedItems(numberOfCopies = this.#calculateNumberOfCopies()) {
+  /**
+   * @param {number} numberOfCopies - How many trailing copies to remove.
+   */
+  #removeRepeatedItems(numberOfCopies) {
     const { content } = this.refs;
 
     for (let i = 0; i < numberOfCopies; i++) {
