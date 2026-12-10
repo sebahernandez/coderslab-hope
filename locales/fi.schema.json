@@ -373,6 +373,7 @@
     "motion": "Liike",
     "movement_direction": "Liikkeen suunta",
     "navigation_bar_color_scheme": "Navigointirivin väriteema",
+    "menu_panel_title": "Avattavan valikon otsikko",
     "navigation_bar": "Navigointirivi",
     "navigation": "Navigointi",
     "open_new_tab": "Avaa linkki uudella välilehdellä",

@@ -370,6 +370,7 @@
     "motion": "Mouvement",
     "movement_direction": "Direction du déplacement",
     "navigation_bar_color_scheme": "Schéma de couleurs de la barre de navigation",
+    "menu_panel_title": "Titre du menu déroulant",
     "navigation_bar": "Barre de navigation",
     "navigation": "Navigation",
     "open_new_tab": "Ouvrir le lien dans un nouvel onglet",

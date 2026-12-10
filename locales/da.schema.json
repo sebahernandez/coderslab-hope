@@ -367,6 +367,7 @@
     "motion": "Bevægelse",
     "movement_direction": "Bevægelsesretning",
     "navigation_bar_color_scheme": "Farveskema til navigationslinje",
+    "menu_panel_title": "Titel på rullemenu",
     "navigation_bar": "Navigationslinje",
     "navigation": "Navigation",
     "open_new_tab": "Åbn link på ny fane",

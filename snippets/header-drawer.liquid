@@ -6,6 +6,7 @@
   @param {string} [data_header_drawer_type] - The type of header drawer to render
   @param {object} [block] - The block that can be used to provide settings
   @param {object} [section] - The header section, including mobile social URL settings
+  @param {string} [panel_title] - Title shown above child links that have images (Productos panel). Omitted when blank.
 
   @example
   {% render 'header-drawer', linklist: section.settings.menu, class: 'header-drawer--mobile' %}
@@ -124,7 +125,18 @@
                             assign render_link_image = true
                           endif
                         endif
+
+                        assign has_child_images = false
+                        for childlink in link.links
+                          if childlink.object.featured_image
+                            assign has_child_images = true
+                            break
+                          endif
+                        endfor
                       %}
+                      {%- if has_child_images and panel_title != blank -%}
+                        <p class="menu-drawer__panel-title">{{ panel_title | escape }}</p>
+                      {%- endif -%}
                       <ul
                         class="menu-drawer__menu menu-drawer__menu--childlist menu-drawer__animated-element details-content{% if render_link_image %} menu-drawer__menu--grid{% endif %}"
                         role="list"
@@ -151,6 +163,14 @@
                                 }}
                               {% endif %}
                               <span class="menu-drawer__menu-item-text">{{ childlink.title | escape }}</span>
+                              {%- if has_child_images -%}
+                                <span
+                                  class="svg-wrapper icon-caret icon-caret--forward menu-drawer__link-arrow"
+                                  aria-hidden="true"
+                                >
+                                  {{- 'icon-caret.svg' | inline_asset_content -}}
+                                </span>
+                              {%- endif -%}
                             </a>
                           </li>
                         {%- endfor -%}
@@ -179,7 +199,18 @@
                         assign render_link_image = true
                       endif
                     endif
+
+                    assign has_child_images = false
+                    for childlink in link.links
+                      if childlink.object.featured_image
+                        assign has_child_images = true
+                        break
+                      endif
+                    endfor
                   %}
+                  {%- if has_child_images and panel_title != blank -%}
+                    <p class="menu-drawer__panel-title">{{ panel_title | escape }}</p>
+                  {%- endif -%}
                   <ul
                     class="menu-drawer__menu menu-drawer__menu--childlist{% if render_link_image %} menu-drawer__menu--grid{% endif %}"
                     role="list"
@@ -202,6 +233,14 @@
                             }}
                           {% endif %}
                           <span class="menu-drawer__menu-item-text">{{ childlink.title | escape }}</span>
+                          {%- if has_child_images -%}
+                            <span
+                              class="svg-wrapper icon-caret icon-caret--forward menu-drawer__link-arrow"
+                              aria-hidden="true"
+                            >
+                              {{- 'icon-caret.svg' | inline_asset_content -}}
+                            </span>
+                          {%- endif -%}
                         </a>
                       </li>
                     {%- endfor -%}
@@ -1156,6 +1195,15 @@
     --drawer-social-bg: #fbe0ec;
     --drawer-social-bg-hover: #f6c6dc;
     --drawer-active-tint: #fdf3f8;
+
+    /* Productos panel (same tokens as the desktop dropdown in blocks/_header-menu.liquid) */
+    --hope-menu-burgundy: var(--drawer-maroon);
+    --hope-menu-pink: var(--drawer-pink);
+    --hope-menu-pink-soft: var(--drawer-social-bg);
+    --hope-menu-pink-line: var(--drawer-divider);
+    --hope-menu-row-radius: 16px;
+    --hope-menu-thumb-size: 56px;
+    --hope-menu-thumb-radius: 12px;
   }
 
   .header__drawer--mobile .menu-drawer {
@@ -1281,13 +1329,86 @@
   }
 
   .header__drawer--mobile .menu-drawer__link-image {
-    flex: 0 0 44px;
-    width: 44px;
-    min-width: 44px;
-    max-width: 44px;
-    height: 44px;
+    flex: 0 0 var(--hope-menu-thumb-size);
+    width: var(--hope-menu-thumb-size);
+    min-width: var(--hope-menu-thumb-size);
+    max-width: var(--hope-menu-thumb-size);
+    height: var(--hope-menu-thumb-size);
     aspect-ratio: 1 / 1;
-    border-radius: 50%;
+    border: 1px solid var(--hope-menu-pink-line);
+    border-radius: var(--hope-menu-thumb-radius);
     object-fit: cover;
+  }
+
+  /* Productos panel: title, rounded rows with a trailing arrow (only when children have images) */
+  .header__drawer--mobile .menu-drawer__panel-title {
+    margin: var(--padding-md) 0;
+    padding: 0 var(--padding-sm);
+    font-family: var(--menu-child-font-family);
+    font-style: var(--menu-child-font-style);
+    font-weight: 400;
+    font-size: var(--font-size--sm);
+    line-height: 1.4;
+    text-align: start;
+    text-transform: none;
+    color: var(--hope-menu-burgundy);
+    opacity: 0.72;
+  }
+
+  .header__drawer--mobile .menu-drawer__menu--childlist:has(.menu-drawer__link-arrow) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-2xs);
+    padding-inline-end: 0;
+  }
+
+  .header__drawer--mobile .menu-drawer__menu-item--child:has(.menu-drawer__link-arrow) {
+    gap: var(--padding-lg);
+    min-height: var(--minimum-touch-target);
+    padding: var(--padding-xs) var(--padding-sm);
+    border-radius: var(--hope-menu-row-radius);
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    .menu-drawer__menu-item-text {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    &:active,
+    &:focus-visible,
+    &.menu-drawer__menu-item--active {
+      background-color: var(--hope-menu-pink-soft);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hope-menu-burgundy);
+      outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--hope-menu-pink-soft);
+      }
+    }
+  }
+
+  .header__drawer--mobile .menu-drawer__menu-item--child > .menu-drawer__link-arrow {
+    flex: none;
+    width: auto;
+    height: auto;
+    margin-inline-start: auto;
+    padding: 0;
+    color: var(--hope-menu-burgundy);
+    opacity: 0.6;
+  }
+
+  [dir='rtl'] .header__drawer--mobile .menu-drawer__link-arrow svg {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .header__drawer--mobile .menu-drawer__menu-item--child:has(.menu-drawer__link-arrow) {
+      transition: none;
+    }
   }
 {% endstylesheet %}

@@ -1,6 +1,7 @@
 {%- doc -%}
   Renders a mega menu list and optional "more" menu links.
   When more menu links are present a duplicate instance of each submenu is also rendered.
+  When any top-level link has an image, the list is also marked as a panel: it gets a title above the links.
 
   @param {object} [section] - The section object.
   @param {linklist} [parent_link] - The linklist to render
@@ -8,9 +9,23 @@
   @param {string} [menu_content_type] - The type of content to render, options: ['featured_products', 'featured_collections', 'collection_images', 'text'] (default: 'text')
   @param {number} [content_aspect_ratio] - The aspect ratio to display the content if applicable
   @param {number} [image_border_radius] - The border radius used for the content images
+  @param {string} [panel_title] - Title shown above the links when the list is rendered as a panel. Omitted when blank.
 {%- enddoc -%}
 
-<div class="mega-menu section section--full-width-margin section--{{ section.settings.section_width }}">
+{% liquid
+  assign is_panel = false
+  for link in parent_link.links
+    if link.object.featured_image
+      assign is_panel = true
+      break
+    endif
+  endfor
+%}
+
+<div class="mega-menu section section--full-width-margin section--{{ section.settings.section_width }}{% if is_panel %} mega-menu--panel{% endif %}">
+  {%- if is_panel and panel_title != blank -%}
+    <p class="mega-menu__panel-title">{{ panel_title | escape }}</p>
+  {%- endif -%}
   <div
     class="mega-menu__grid"
     data-menu-grid-id="{{ id }}"
@@ -23,7 +38,8 @@
       grid_columns_count_collection_images: 8,
       menu_content_type: menu_content_type,
       content_aspect_ratio: content_aspect_ratio,
-      image_border_radius: image_border_radius
+      image_border_radius: image_border_radius,
+      panel: is_panel
     %}
   </div>
 </div>
