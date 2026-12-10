@@ -110,15 +110,10 @@
         </span>
         {% if panel %}
           <span
-            class="mega-menu__link-arrow"
+            class="svg-wrapper icon-caret icon-caret--forward mega-menu__link-arrow"
             aria-hidden="true"
           >
-            <span class="svg-wrapper icon-caret icon-caret--forward mega-menu__link-arrow-rest">
-              {{- 'icon-caret.svg' | inline_asset_content -}}
-            </span>
-            <span class="svg-wrapper mega-menu__link-arrow-active">
-              {{- 'icon-arrow.svg' | inline_asset_content -}}
-            </span>
+            {{- 'icon-caret.svg' | inline_asset_content -}}
           </span>
         {% endif %}
       </a>

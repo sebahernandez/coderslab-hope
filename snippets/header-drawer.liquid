@@ -175,9 +175,6 @@
                           </li>
                         {%- endfor -%}
                       </ul>
-                      {%- if has_child_images -%}
-                        {% render 'menu-wave', class: 'menu-drawer__wave' %}
-                      {%- endif -%}
                     </details>
                   </accordion-custom>
                 {% elsif block.settings.drawer_accordion == false and link.links != blank %}
@@ -248,9 +245,6 @@
                       </li>
                     {%- endfor -%}
                   </ul>
-                  {%- if has_child_images -%}
-                    {% render 'menu-wave', class: 'menu-drawer__wave' %}
-                  {%- endif -%}
                 {% else %}
                   {%- comment -%}
                     Simple links for links with no children (regardless of accordion setting), in menus with fewer than 3 levels of links
@@ -1405,38 +1399,16 @@
     margin-inline-start: auto;
     padding: 0;
     color: var(--hope-menu-burgundy);
-    opacity: 0.7;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-  }
-
-  .header__drawer--mobile .menu-drawer__menu-item--child:is(:active, :focus-visible) > .menu-drawer__link-arrow {
-    opacity: 1;
-    transform: translateX(3px);
+    opacity: 0.6;
   }
 
   [dir='rtl'] .header__drawer--mobile .menu-drawer__link-arrow svg {
     transform: rotate(90deg);
   }
 
-  [dir='rtl'] .header__drawer--mobile .menu-drawer__menu-item--child:is(:active, :focus-visible) > .menu-drawer__link-arrow {
-    transform: translateX(-3px);
-  }
-
-  .header__drawer--mobile .menu-drawer__wave {
-    margin-block: var(--padding-lg) var(--padding-xl);
-    color: var(--hope-menu-pink);
-    opacity: 0.45;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .header__drawer--mobile .menu-drawer__menu-item--child:has(.menu-drawer__link-arrow),
-    .header__drawer--mobile .menu-drawer__menu-item--child > .menu-drawer__link-arrow {
+    .header__drawer--mobile .menu-drawer__menu-item--child:has(.menu-drawer__link-arrow) {
       transition: none;
-    }
-
-    .header__drawer--mobile .menu-drawer__menu-item--child:is(:active, :focus-visible) > .menu-drawer__link-arrow,
-    [dir='rtl'] .header__drawer--mobile .menu-drawer__menu-item--child:is(:active, :focus-visible) > .menu-drawer__link-arrow {
-      transform: none;
     }
   }
 {% endstylesheet %}

@@ -1,7 +1,7 @@
 {%- doc -%}
   Renders a mega menu list and optional "more" menu links.
   When more menu links are present a duplicate instance of each submenu is also rendered.
-  When any top-level link has an image, the list is also marked as a panel: it gets a title and a decorative wave.
+  When any top-level link has an image, the list is also marked as a panel: it gets a title above the links.
 
   @param {object} [section] - The section object.
   @param {linklist} [parent_link] - The linklist to render
@@ -42,7 +42,4 @@
       panel: is_panel
     %}
   </div>
-  {%- if is_panel -%}
-    {% render 'menu-wave', class: 'mega-menu__wave' %}
-  {%- endif -%}
 </div>

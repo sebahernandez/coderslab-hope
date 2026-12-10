@@ -598,7 +598,6 @@
     --hope-menu-pink-soft: #fbe0ec;
     --hope-menu-pink-line: #f0d6e0;
     --hope-menu-pink-hover: color-mix(in srgb, var(--hope-menu-pink-soft) 45%, var(--color-background));
-    --hope-menu-arrow-shift: 4px;
     --hope-menu-panel-radius: 20px;
     --hope-menu-row-radius: 16px;
     --hope-menu-thumb-size: 56px;
@@ -606,8 +605,7 @@
   }
 
   /* Panel-only parts stay hidden outside the per-item panel (e.g. in the overflow menu) */
-  .mega-menu .mega-menu__link-arrow,
-  .mega-menu .mega-menu__wave {
+  .mega-menu .mega-menu__link-arrow {
     display: none;
   }
 
@@ -745,79 +743,29 @@
     transform: scale(1.05);
   }
 
-  /* Arrow: pushed to the far end of the row, shifts on hover/focus (the caret icon is rotated by base.css) */
+  /* Arrow: static chevron pushed to the far end of the row (the caret icon is rotated by base.css) */
   .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link-arrow {
-    display: inline-grid;
+    display: inline-flex;
     flex: none;
     margin-inline: auto var(--padding-2xs);
     color: var(--hope-menu-burgundy);
-  }
-
-  /* Chevron at rest, arrow on hover/focus/current: both stacked and crossfaded with a small slide */
-  .mega-menu__link-arrow-rest,
-  .mega-menu__link-arrow-active {
-    grid-area: 1 / 1;
-    transition: transform var(--animation-speed-slow) var(--ease-out-cubic),
-      opacity var(--animation-speed-slow) var(--animation-easing);
-  }
-
-  .mega-menu__link-arrow-rest {
     opacity: 0.6;
   }
 
-  .mega-menu__link-arrow-active {
-    opacity: 0;
-    transform: translateX(calc(var(--hope-menu-arrow-shift) * -1));
-  }
-
-  .mega-menu__link--row:is(:hover, :focus-visible, [aria-current='page']) .mega-menu__link-arrow-rest {
-    opacity: 0;
-    transform: translateX(var(--hope-menu-arrow-shift));
-  }
-
-  .mega-menu__link--row:is(:hover, :focus-visible, [aria-current='page']) .mega-menu__link-arrow-active {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  [dir='rtl'] .mega-menu__link-arrow {
-    --hope-menu-arrow-shift: -4px;
-  }
-
-  [dir='rtl'] .mega-menu__link-arrow-rest svg {
+  [dir='rtl'] .menu-list__submenu .mega-menu__link-arrow svg {
     transform: rotate(90deg);
-  }
-
-  [dir='rtl'] .mega-menu__link-arrow-active svg {
-    transform: scaleX(-1);
-  }
-
-  /* Wave: aligned with the row content, above the card's bottom padding */
-  .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__wave {
-    display: block;
-    inline-size: auto;
-    margin-block: var(--padding-xl) 0;
-    margin-inline: var(--padding-xs);
-    color: var(--hope-menu-pink);
-    opacity: 0.45;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel),
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row,
-    .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link-media .mega-menu__link-image,
-    .mega-menu__link-arrow-rest,
-    .mega-menu__link-arrow-active {
+    .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link-media .mega-menu__link-image {
       transition: none;
     }
 
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel),
     .menu-list__list-item:where(:not([slot='overflow'])) > .menu-list__submenu:has(.mega-menu--panel) .mega-menu__link--row:is(:hover, :focus-visible) .mega-menu__link-image {
       transform: none;
-    }
-
-    .mega-menu__link-arrow {
-      --hope-menu-arrow-shift: 0px;
     }
   }
 
