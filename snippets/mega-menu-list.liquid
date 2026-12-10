@@ -9,6 +9,7 @@
   @param {string} [menu_content_type] - Type of content: 'featured_products', 'featured_collections', 'collection_images', or 'text'.
   @param {number} [content_aspect_ratio] - Aspect ratio for content images.
   @param {number} [image_border_radius] - Border radius for content images.
+  @param {boolean} [panel] - When true, top-level links render as panel rows: thumbnail wrapper, trailing arrow and `aria-current`.
 
   @example
   {% render 'mega-menu-list', parent_link: link, id: 'MegaMenuList-1', grid_columns_count: 6, menu_content_type: 'featured_products' %}
@@ -84,20 +85,37 @@
     <div>
       <a
         href="{{ link.url }}"
-        class="mega-menu__link {% if link.links != blank %}mega-menu__link--parent{% endif %}"
+        class="mega-menu__link {% if link.links != blank %}mega-menu__link--parent{% endif %}{% if panel %} mega-menu__link--row{% endif %}"
+        {% if panel and link.current %}
+          aria-current="page"
+        {% endif %}
       >
         {% if link.object.featured_image %}
+          {% if panel %}
+            <span class="mega-menu__link-media">
+          {% endif %}
           {{
             link.object.featured_image
             | image_url: width: 96
             | image_tag: loading: 'lazy', class: 'mega-menu__link-image', sizes: 'auto', widths: '48, 96, 144'
           }}
+          {% if panel %}
+            </span>
+          {% endif %}
         {% endif %}
         <span
           class="mega-menu__link-title"
         >
           {{- link.title -}}
         </span>
+        {% if panel %}
+          <span
+            class="svg-wrapper icon-caret icon-caret--forward mega-menu__link-arrow"
+            aria-hidden="true"
+          >
+            {{- 'icon-caret.svg' | inline_asset_content -}}
+          </span>
+        {% endif %}
       </a>
       {% if link.links != blank %}
         <ul

@@ -381,6 +381,7 @@
     "motion": "Motion",
     "movement_direction": "Hareket yönü",
     "navigation_bar_color_scheme": "Gezinme çubuğu renk şeması",
+    "menu_panel_title": "Açılır menü başlığı",
     "navigation_bar": "Gezinme çubuğu",
     "navigation": "Gezinme",
     "open_new_tab": "Bağlantıyı yeni sekmede aç",

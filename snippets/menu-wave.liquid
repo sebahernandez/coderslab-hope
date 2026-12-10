@@ -1,0 +1,47 @@
+{%- doc -%}
+  Renders a decorative wavy line used at the bottom of the header menu panels.
+  The line takes its colour from `currentColor`; the caller sets `color` and spacing.
+
+  @param {string} [class] - Additional classes for the SVG element
+
+  @example
+  {% render 'menu-wave', class: 'mega-menu__wave' %}
+{%- enddoc -%}
+
+<svg
+  class="menu-wave{% if class != blank %} {{ class }}{% endif %}"
+  viewBox="0 0 240 14"
+  preserveAspectRatio="none"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path
+    class="menu-wave__line menu-wave__line--soft"
+    d="M0 9 Q10 3 20 9 T40 9 T60 9 T80 9 T100 9 T120 9 T140 9 T160 9 T180 9 T200 9 T220 9 T240 9"
+  />
+  <path
+    class="menu-wave__line"
+    d="M0 6 Q10 0 20 6 T40 6 T60 6 T80 6 T100 6 T120 6 T140 6 T160 6 T180 6 T200 6 T220 6 T240 6"
+  />
+</svg>
+
+{% stylesheet %}
+  .menu-wave {
+    display: block;
+    inline-size: 100%;
+    block-size: 14px;
+    fill: none;
+    stroke: currentColor;
+    pointer-events: none;
+  }
+
+  .menu-wave__line {
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .menu-wave__line--soft {
+    opacity: 0.45;
+  }
+{% endstylesheet %}

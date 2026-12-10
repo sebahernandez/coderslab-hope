@@ -383,6 +383,7 @@
     "motion": "Beweging",
     "movement_direction": "Richting van verplaatsing",
     "navigation_bar_color_scheme": "Kleurschema navigatiebalk",
+    "menu_panel_title": "Titel van dropdownmenu",
     "navigation_bar": "Navigatiebalk",
     "navigation": "Navigatie",
     "open_new_tab": "Link openen op nieuw tabblad",

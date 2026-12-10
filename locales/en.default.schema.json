@@ -794,6 +794,7 @@
     "navigation": "Navigation",
     "navigation_bar": "Navigation bar",
     "navigation_bar_color_scheme": "Navigation bar color scheme",
+    "menu_panel_title": "Dropdown title",
     "opacity": "Opacity",
     "open_new_tab": "Open link in new tab",
     "open_row_by_default": "Open row by default",

@@ -367,6 +367,7 @@
     "motion": "Bewegung",
     "movement_direction": "Bewegungsrichtung",
     "navigation_bar_color_scheme": "Farbschema für Navigationsleiste",
+    "menu_panel_title": "Titel des Dropdown-Menüs",
     "navigation_bar": "Navigationsleiste",
     "navigation": "Navigation",
     "open_new_tab": "Link in neuem Tab öffnen",
