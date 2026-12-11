@@ -3,6 +3,9 @@ import { Component } from '@theme/component';
 /** Minimum horizontal travel, in px, for a pointer drag to count as a swipe. */
 const SWIPE_THRESHOLD = 40;
 
+/** Longest time, in ms, an automatic advance waits for the incoming image before fading anyway. */
+const IMAGE_WAIT_LIMIT = 2000;
+
 /**
  * @typedef {object} SlideHopeFadeRefs
  * @property {HTMLElement[]} slides - Stacked slide wrappers, in order.
@@ -19,6 +22,11 @@ const SWIPE_THRESHOLD = 40;
  *
  * Slides are stacked in one grid cell; the component only moves the `data-active` marker
  * (plus `inert` / `aria-hidden`) and CSS performs the opacity transition.
+ *
+ * Autoplay keeps one rhythm from the first paint: every slide stays fully visible for
+ * `interval - fade`, so the first wait is shortened by the fade duration and by the time the
+ * first slide was already on screen before this module ran. An automatic advance also waits
+ * (up to a limit) for the incoming image, so it never fades toward an empty frame.
  *
  * Attributes:
  * - `data-autoplay`: seconds between slides. Omitted when autoplay is disabled.
@@ -38,6 +46,15 @@ class SlideHopeFade extends Component {
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   #timer;
+
+  /**
+   * Cancels a pending wait for the incoming image of an automatic advance.
+   * @type {AbortController | undefined}
+   */
+  #imageWait;
+
+  /** True until autoplay is scheduled for the first time; only that wait is shortened. */
+  #firstSchedule = true;
 
   #index = 0;
 
@@ -221,19 +238,122 @@ class SlideHopeFade extends Component {
     slidesContainer.setAttribute('aria-live', autoplay && !this.#manualPaused ? 'off' : 'polite');
   }
 
+  /** Cancels the autoplay timer and any automatic advance still waiting for its image. */
   #clearTimer() {
     if (this.#timer !== undefined) clearTimeout(this.#timer);
     this.#timer = undefined;
+
+    this.#imageWait?.abort();
+    this.#imageWait = undefined;
   }
 
   /** Restarts the single autoplay timer; called after every selection and pause change. */
   #schedule() {
     this.#clearTimer();
 
+    // Only the very first schedule may be shortened: a pause, a manual selection, a section
+    // re-render or a reconnect before the first advance all fall back to the full interval.
+    const first = this.#firstSchedule;
+    this.#firstSchedule = false;
+
     const speed = this.#speed;
     if (!speed || this.#count < 2 || this.#isPaused || !this.isConnected) return;
 
-    this.#timer = setTimeout(() => this.select(this.#index + 1, { userInitiated: false }), speed * 1000);
+    const interval = speed * 1000;
+    const delay = first ? this.#firstDelay(interval) : interval;
+
+    this.#nextImage()?.setAttribute('loading', 'eager');
+    this.#timer = setTimeout(() => this.#autoAdvance(), delay);
+  }
+
+  /**
+   * Wait before the first automatic advance. The first slide has no fade-in and was painted
+   * before this module ran, so both are discounted to match the dwell of every later slide.
+   *
+   * @param {number} interval - Configured autoplay interval, in ms.
+   * @returns {number} Delay in ms, between 0 and `interval`.
+   */
+  #firstDelay(interval) {
+    const slide = this.refs.slides[this.#index];
+
+    if (this.#index !== 0 || !slide || window.Shopify?.designMode) return interval;
+
+    // With reduced motion the transition is `none`, so the fade is 0 and the dwell is the interval.
+    const fade = (Number.parseFloat(getComputedStyle(slide).transitionDuration) || 0) * 1000;
+    const [paint] = performance.getEntriesByName('first-contentful-paint');
+    const elapsed = paint ? performance.now() - paint.startTime : 0;
+
+    return Math.min(interval, Math.max(0, interval - fade - elapsed));
+  }
+
+  /** @returns {HTMLImageElement | null} Image of the slide autoplay shows next, if it has one. */
+  #nextImage() {
+    const count = this.#count;
+    if (count < 2) return null;
+
+    return this.refs.slides[(this.#index + 1) % count]?.querySelector('img') ?? null;
+  }
+
+  /** Autoplay tick: shows the next slide once its image is available, or after the wait limit. */
+  async #autoAdvance() {
+    this.#timer = undefined;
+
+    const image = this.#nextImage();
+
+    if (image && !image.complete) {
+      const controller = new AbortController();
+      this.#imageWait = controller;
+
+      await this.#imageReady(image, controller.signal);
+
+      // A pause, a manual selection or a disconnect took over while waiting.
+      if (controller.signal.aborted) return;
+      this.#imageWait = undefined;
+    }
+
+    this.select(this.#index + 1, { userInitiated: false });
+  }
+
+  /**
+   * Resolves when `image` is decoded, fails, the wait limit passes or `signal` aborts.
+   *
+   * @param {HTMLImageElement} image
+   * @param {AbortSignal} signal
+   * @returns {Promise<void>}
+   */
+  #imageReady(image, signal) {
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(limit);
+        signal.removeEventListener('abort', done);
+        resolve();
+      };
+      const limit = setTimeout(done, IMAGE_WAIT_LIMIT);
+
+      signal.addEventListener('abort', done);
+      image.loading = 'eager';
+      image.decode().then(done, done);
+    });
+  }
+
+  /**
+   * Updates one automatic pause reason and restarts autoplay only when it really changed, so a
+   * stray event (for example a `pointerleave` caused by a layout shift) does not reset the timer.
+   *
+   * @param {'hover' | 'focus' | 'hidden'} reason
+   * @param {boolean} paused
+   */
+  #setPause(reason, paused) {
+    const current =
+      reason === 'hover' ? this.#hoverPaused : reason === 'focus' ? this.#focusPaused : this.#hiddenPaused;
+
+    if (current === paused) return;
+
+    if (reason === 'hover') this.#hoverPaused = paused;
+    else if (reason === 'focus') this.#focusPaused = paused;
+    else this.#hiddenPaused = paused;
+
+    this.#schedule();
   }
 
   /**
@@ -247,32 +367,27 @@ class SlideHopeFade extends Component {
   /** @param {PointerEvent} event */
   #onPointerEnter = (event) => {
     if (event.pointerType === 'touch') return;
-    this.#hoverPaused = true;
-    this.#schedule();
+    this.#setPause('hover', true);
   };
 
   /** @param {PointerEvent} event */
   #onPointerLeave = (event) => {
     if (event.pointerType === 'touch') return;
-    this.#hoverPaused = false;
-    this.#schedule();
+    this.#setPause('hover', false);
   };
 
   #onFocusIn = () => {
-    this.#focusPaused = true;
-    this.#schedule();
+    this.#setPause('focus', true);
   };
 
   /** @param {FocusEvent} event */
   #onFocusOut = (event) => {
     if (event.relatedTarget instanceof Node && this.contains(event.relatedTarget)) return;
-    this.#focusPaused = false;
-    this.#schedule();
+    this.#setPause('focus', false);
   };
 
   #onVisibilityChange = () => {
-    this.#hiddenPaused = document.hidden;
-    this.#schedule();
+    this.#setPause('hidden', document.hidden);
   };
 
   /** @param {KeyboardEvent} event */
