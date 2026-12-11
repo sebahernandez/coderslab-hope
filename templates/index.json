@@ -12,12 +12,12 @@
     "slide_hope_iDJtCQ": {
       "type": "slide-hope",
       "blocks": {
-        "image_KfdUxy": {
+        "image_FkHkAq": {
           "type": "image",
           "settings": {
-            "image_desktop": "shopify://shop_images/Banner2.png",
-            "image_mobile": "shopify://shop_images/Navidad_Servida_en_Hope.png",
-            "alt": "Navidad en hope tucacas",
+            "image_desktop": "shopify://shop_images/Banner-sabor_Torta-negra.jpg",
+            "image_mobile": "shopify://shop_images/Banner-sabor-torta-negra_movil.jpg",
+            "alt": "arma tu helado hope en tucacas",
             "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "px",
@@ -30,12 +30,12 @@
             "position": "auto"
           }
         },
-        "image_FkHkAq": {
+        "image_KfdUxy": {
           "type": "image",
           "settings": {
-            "image_desktop": "shopify://shop_images/Banner1.png",
-            "image_mobile": "shopify://shop_images/Helado_Hope_con_toppings_arcoiris.png",
-            "alt": "arma tu helado hope en tucacas",
+            "image_desktop": "shopify://shop_images/Banner-helado-hope.jpg",
+            "image_mobile": "shopify://shop_images/Banner-sabor-alegria-movil.jpg",
+            "alt": "Navidad en hope tucacas",
             "link": "shopify://products/helado-hope",
             "width": "centered",
             "height_unit": "px",
@@ -52,8 +52,8 @@
           "type": "image",
           "disabled": true,
           "settings": {
-            "image_desktop": "shopify://shop_images/Banner3.png",
-            "image_mobile": "shopify://shop_images/Helado_tropical_Hope_con_frutas_frescas.png",
+            "image_desktop": "shopify://shop_images/Banner-sabor-alegria.jpg",
+            "image_mobile": "shopify://shop_images/banner-hope_helado-movil.jpg",
             "alt": "helado hope alegria",
             "link": "shopify://products/helado-hope",
             "width": "centered",
@@ -69,8 +69,8 @@
         }
       },
       "block_order": [
-        "image_KfdUxy",
         "image_FkHkAq",
+        "image_KfdUxy",
         "image_ktTUrE"
       ],
       "name": "Slide Hope",
