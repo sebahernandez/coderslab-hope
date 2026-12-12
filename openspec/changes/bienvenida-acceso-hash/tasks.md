@@ -6,7 +6,7 @@
 - [x] 1.2 Normalizar y validar el hash en Liquid (`strip | downcase`, `size == 64`, sin caracteres fuera de `0-9a-f` tras los `remove`); verificar con `shopify theme check` y probando en el editor valores vacío, `abc123` y un hash válido.
 - [x] 1.3 Reescribir el script inline: marca síncrona de "verificando", lectura de `?t=`, SHA-256 con `crypto.subtle.digest`, comparación hex con el hash, `sessionStorage` con el hash, `location.replace(routes.root_url)` si no coincide, sin efecto en `request.design_mode` ni `Shopify.designMode`; verificar en el código fuente servido que no aparece el token en claro.
 - [x] 1.4 Añadir al `{% stylesheet %}` la regla que oculta el contenedor mientras está marcado como "verificando" (`visibility: hidden`) y confirmar que sin JavaScript la página se ve completa.
-- [ ] 1.5 Mostrar, solo con `request.design_mode`, un aviso cuando el hash configurado es inválido; verificar que en el storefront no se renderiza.
+- [x] 1.5 Mostrar, solo con `request.design_mode`, un aviso cuando el hash configurado es inválido; verificar que en el storefront no se renderiza.
 - [x] 1.6 Actualizar `templates/page.bienvenida.json` (clave `access_token_hash: ""`) y el comentario de contrato de la sección (hash, límite de puerta de cliente, cómo generar el hash); verificar que `rg -n "access_token\"" sections templates` no devuelve restos del setting antiguo.
 
 ## 2. Exclusión de buscadores
