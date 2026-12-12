@@ -21,7 +21,7 @@
 - [x] 3.4 Prueba token incorrecto y sin `?t=` (en ventana nueva): verificar redirección al inicio sin que el formulario llegue a mostrarse.
 - [x] 3.5 Prueba de acceso recordado: tras entrar con token, recargar sin `?t=` y verificar que sigue visible; cambiar el hash en el editor y verificar que la recarga sin `?t=` ahora redirige.
 - [x] 3.6 Prueba de exposición: en "ver código fuente" y en `sessionStorage` verificar que solo aparece el hash, nunca el token.
-- [ ] 3.7 Pruebas de configuración: hash vacío (acceso libre), hash mal formado (sin puerta + aviso solo en editor), editor de temas con hash válido (sin redirección).
+- [x] 3.7 Pruebas de configuración: hash vacío (acceso libre), hash mal formado (sin puerta + aviso solo en editor), editor de temas con hash válido (sin redirección).
 - [x] 3.8 Prueba de `noindex`: verificar la meta en la página de bienvenida y su ausencia en otras páginas; anotar si Shopify agrega otra meta robots por `seo.hidden`.
 - [x] 3.9 Prueba móvil (viewport ~390px) con el flujo de token correcto y verificar diseño y estados de foco.
 - [ ] 3.10 Envío real del formulario (crea un cliente con etiqueta `qr-local`): ejecutar solo con confirmación explícita del usuario y un correo de prueba que él indique; verificar mensaje de éxito sin redirección tras la recarga.
