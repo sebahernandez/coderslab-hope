@@ -1,0 +1,31 @@
+{
+  "sections": {
+    "main": {
+      "type": "bienvenida-form",
+      "settings": {
+        "access_token_hash": "",
+        "customer_tags": "qr-local",
+        "heading": "¡Bienvenido a Hope!",
+        "heading_preset": "h2",
+        "text": "<p>Déjanos tu nombre y correo para recibir novedades y promociones del local.</p>",
+        "label_name": "Nombre",
+        "placeholder_name": "Tu nombre",
+        "name_required": true,
+        "label_email": "Correo electrónico",
+        "placeholder_email": "tu@correo.com",
+        "button_label": "Quiero registrarme",
+        "legal_text": "",
+        "success_heading": "¡Gracias por registrarte!",
+        "success_text": "<p>Ya formas parte de la comunidad Hope.</p>",
+        "hide_form_on_success": true,
+        "error_message": "No pudimos completar tu registro. Revisa los datos e inténtalo de nuevo.",
+        "content_alignment": "center",
+        "max_width": 560,
+        "color_scheme": "scheme-1",
+        "padding-block-start": 48,
+        "padding-block-end": 48
+      }
+    }
+  },
+  "order": ["main"]
+}

@@ -16,6 +16,14 @@
   content=""
 >
 
+{%- comment -%} Private QR welcome landing (sections/bienvenida-form) must never be indexed. {%- endcomment -%}
+{%- if template.name == 'page' and template.suffix == 'bienvenida' -%}
+  <meta
+    name="robots"
+    content="noindex, nofollow"
+  >
+{%- endif -%}
+
 {%- liquid
   assign og_title = page_title | default: shop.name
   assign og_url = canonical_url | default: request.origin

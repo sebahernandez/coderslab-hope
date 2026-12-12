@@ -1,0 +1,587 @@
+{% comment %}
+  Section contract.
+  Private welcome landing reached from an in-store QR code. Renders a Shopify customer
+  form (name + email) that subscribes the visitor and tags the customer with the
+  configurable tags (default `qr-local`), plus error and success states.
+  Optional access gate: the merchant stores the SHA-256 hex digest of a secret token, never
+  the token itself. Visitors are sent to the home page unless the SHA-256 of `?t=TOKEN`
+  matches it (computed in the browser with Web Crypto). The form stays hidden while the
+  digest is computed. A valid visit is remembered in sessionStorage (storing the hash) so
+  the reload that follows a form submission, which drops the query string, keeps access.
+  The gate never runs in the theme editor and is skipped when the hash is malformed
+  (the editor shows a notice instead). It is a client-side gate: the HTML is still served,
+  so the unguessable handle and the template's noindex meta remain the real protection.
+  The hash is public, so the token must be long and random to resist brute force.
+  @example
+  <!-- Assign "page.bienvenida" to a hidden page, paste `printf '%s' TOKEN | shasum -a 256`
+       into the hash setting and share /pages/<handle>?t=<TOKEN> -->
+{% endcomment %}
+
+{%- liquid
+  assign s = section.settings
+  assign form_id = 'BienvenidaForm-' | append: section.id
+  assign name_id = 'BienvenidaName-' | append: section.id
+  assign email_id = 'BienvenidaEmail-' | append: section.id
+  assign error_id = 'BienvenidaError-' | append: section.id
+  assign customer_tags = s.customer_tags | strip
+
+  # Gate state: off (no hash), on (valid 64-char lowercase hex) or invalid (anything else).
+  assign access_hash = s.access_token_hash | strip | downcase
+  assign hash_rest = access_hash | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' | remove: 'a' | remove: 'b' | remove: 'c' | remove: 'd' | remove: 'e' | remove: 'f'
+  assign gate_state = 'off'
+  if access_hash != blank
+    if access_hash.size == 64 and hash_rest == blank
+      assign gate_state = 'on'
+    else
+      assign gate_state = 'invalid'
+    endif
+  endif
+-%}
+
+{%- if gate_state == 'on' and request.design_mode == false -%}
+  <script>
+    (() => {
+      if (window.Shopify?.designMode) return;
+
+      const expectedHash = {{ access_hash | json }};
+      const storageKey = {{ 'bienvenida-access:' | append: section.id | json }};
+      const root = document.documentElement;
+
+      let storedHash = null;
+      try {
+        storedHash = window.sessionStorage.getItem(storageKey);
+      } catch (error) {
+        storedHash = null;
+      }
+
+      if (storedHash === expectedHash) return;
+
+      // Hide the form synchronously until the token is verified to avoid a flash before redirecting.
+      root.setAttribute('data-bienvenida-verifying', '');
+
+      const deny = () => window.location.replace({{ routes.root_url | json }});
+      const token = new URLSearchParams(window.location.search).get('t');
+
+      if (!token || !window.crypto?.subtle) {
+        deny();
+        return;
+      }
+
+      window.crypto.subtle
+        .digest('SHA-256', new TextEncoder().encode(token))
+        .then((buffer) => {
+          const digest = Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+          if (digest !== expectedHash) {
+            deny();
+            return;
+          }
+
+          try {
+            window.sessionStorage.setItem(storageKey, expectedHash);
+          } catch (error) {
+            // Storage unavailable (private mode): access still works while the URL carries the token.
+          }
+          root.removeAttribute('data-bienvenida-verifying');
+        })
+        .catch(deny);
+    })();
+  </script>
+{%- endif -%}
+
+<div class="section-background color-{{ s.color_scheme }}"></div>
+<div
+  class="section page-width-content spacing-style color-{{ s.color_scheme }}"
+  style="--padding-block-start: {{ s.padding-block-start }}px; --padding-block-end: {{ s.padding-block-end }}px;"
+>
+  <div
+    class="bienvenida-form bienvenida-form--{{ s.content_alignment }}"
+    style="--bienvenida-max-width: {{ s.max_width }}px;"
+  >
+    {%- if gate_state == 'invalid' and request.design_mode -%}
+      <p class="bienvenida-form__notice" role="status">
+        El hash de acceso no es un SHA-256 válido (64 caracteres hexadecimales). La página queda sin restricción de
+        acceso hasta corregirlo.
+      </p>
+    {%- endif -%}
+    {%- form 'customer', id: form_id, class: 'bienvenida-form__form' -%}
+      {%- liquid
+        assign show_form = true
+        if form.posted_successfully? and s.hide_form_on_success
+          assign show_form = false
+        endif
+      -%}
+
+      {%- if form.posted_successfully? -%}
+        <div
+          class="bienvenida-form__message bienvenida-form__message--success"
+          role="status"
+          tabindex="-1"
+          autofocus
+        >
+          <span class="bienvenida-form__message-icon svg-wrapper" aria-hidden="true">
+            {{- 'icon-checkmark.svg' | inline_asset_content -}}
+          </span>
+          <div class="bienvenida-form__message-body">
+            {%- if s.success_heading != blank -%}
+              <p class="bienvenida-form__message-title">{{ s.success_heading | escape }}</p>
+            {%- endif -%}
+            {%- if s.success_text != blank -%}
+              <div class="bienvenida-form__message-text rte">{{ s.success_text }}</div>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+
+      {%- if show_form -%}
+        {%- if s.heading != blank or s.text != blank -%}
+          <div class="bienvenida-form__header">
+            {%- if s.heading != blank -%}
+              <h1 class="bienvenida-form__heading {{ s.heading_preset }}">{{ s.heading | escape }}</h1>
+            {%- endif -%}
+            {%- if s.text != blank -%}
+              <div class="bienvenida-form__text rte">{{ s.text }}</div>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+
+        {%- if form.errors -%}
+          <div
+            id="{{ error_id }}"
+            class="bienvenida-form__message bienvenida-form__message--error"
+            role="alert"
+            tabindex="-1"
+            autofocus
+          >
+            <span class="bienvenida-form__message-icon svg-wrapper" aria-hidden="true">
+              {{- 'icon-error.svg' | inline_asset_content -}}
+            </span>
+            <div class="bienvenida-form__message-body">
+              {%- if s.error_message != blank -%}
+                <p class="bienvenida-form__message-title">{{ s.error_message | escape }}</p>
+              {%- endif -%}
+              <div class="bienvenida-form__message-text">{{ form.errors | default_errors }}</div>
+            </div>
+          </div>
+        {%- endif -%}
+
+        {%- if customer_tags != blank -%}
+          <input type="hidden" name="contact[tags]" value="{{ customer_tags | escape }}">
+        {%- endif -%}
+
+        <div class="bienvenida-form__field">
+          <label class="bienvenida-form__label" for="{{ name_id }}">
+            {{- s.label_name | escape -}}
+            {%- if s.name_required %}<span aria-hidden="true"> *</span>{% endif -%}
+          </label>
+          <input
+            id="{{ name_id }}"
+            class="bienvenida-form__input"
+            type="text"
+            name="contact[first_name]"
+            value="{{ form.first_name | escape }}"
+            placeholder="{{ s.placeholder_name | escape }}"
+            autocomplete="given-name"
+            {% if s.name_required %}
+              required
+            {% endif %}
+          >
+        </div>
+
+        <div class="bienvenida-form__field">
+          <label class="bienvenida-form__label" for="{{ email_id }}">
+            {{- s.label_email | escape -}}
+            <span aria-hidden="true"> *</span>
+          </label>
+          <input
+            id="{{ email_id }}"
+            class="bienvenida-form__input"
+            type="email"
+            name="contact[email]"
+            value="{{ form.email | escape }}"
+            placeholder="{{ s.placeholder_email | escape }}"
+            autocomplete="email"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            inputmode="email"
+            required
+            {% if form.errors %}
+              aria-invalid="true"
+              aria-describedby="{{ error_id }}"
+            {% endif %}
+          >
+        </div>
+
+        <button type="submit" class="button bienvenida-form__submit">
+          {{- s.button_label | escape -}}
+        </button>
+
+        {%- if s.legal_text != blank -%}
+          <div class="bienvenida-form__legal rte">{{ s.legal_text }}</div>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endform -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .bienvenida-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xl);
+    width: 100%;
+    max-width: var(--bienvenida-max-width, 560px);
+    min-width: 0;
+    margin-inline: auto;
+  }
+
+  [data-bienvenida-verifying] .bienvenida-form {
+    visibility: hidden;
+  }
+
+  .bienvenida-form__notice {
+    margin: 0;
+    padding: var(--padding-lg);
+    text-align: start;
+    border: var(--style-border-width-inputs) dashed currentColor;
+    border-radius: var(--style-border-radius-md);
+    overflow-wrap: anywhere;
+  }
+
+  .bienvenida-form--center {
+    text-align: center;
+  }
+
+  .bienvenida-form__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-lg);
+    min-width: 0;
+  }
+
+  .bienvenida-form__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-sm);
+    min-width: 0;
+  }
+
+  .bienvenida-form__heading {
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .bienvenida-form__text,
+  .bienvenida-form__legal {
+    overflow-wrap: anywhere;
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  .bienvenida-form__legal {
+    font-size: 0.875em;
+    color: rgb(var(--color-foreground-rgb) / var(--opacity-80));
+  }
+
+  .bienvenida-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-2xs);
+    min-width: 0;
+    text-align: start;
+  }
+
+  .bienvenida-form__label {
+    font-size: var(--font-paragraph--size);
+    overflow-wrap: anywhere;
+  }
+
+  .bienvenida-form__input {
+    width: 100%;
+    min-height: var(--minimum-touch-target);
+    padding: var(--padding-lg) var(--padding-xl);
+    color: var(--color-input-text);
+    background-color: var(--color-input-background);
+    border: var(--style-border-width-inputs) solid var(--color-input-border);
+    border-radius: var(--style-border-radius-inputs);
+    -webkit-font-smoothing: antialiased;
+
+    &::placeholder {
+      color: rgb(var(--color-input-text-rgb) / var(--opacity-80));
+    }
+
+    &:hover {
+      background-color: var(--color-input-hover-background);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline-width) solid currentColor;
+      outline-offset: var(--focus-outline-offset);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: currentColor;
+    }
+  }
+
+  .bienvenida-form__submit {
+    width: 100%;
+    min-height: var(--minimum-touch-target);
+    justify-content: center;
+  }
+
+  .bienvenida-form__message {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap-sm);
+    padding: var(--padding-lg);
+    text-align: start;
+    border: var(--style-border-width-inputs) solid rgb(var(--color-foreground-rgb) / var(--opacity-20));
+    border-radius: var(--style-border-radius-md);
+    background-color: rgb(var(--color-foreground-rgb) / var(--opacity-5));
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline-width) solid currentColor;
+      outline-offset: var(--focus-outline-offset);
+    }
+  }
+
+  .bienvenida-form__message-icon {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .bienvenida-form__message-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-2xs);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .bienvenida-form__message-title {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .bienvenida-form__message-text {
+    > *,
+    ul {
+      margin: 0;
+    }
+
+    ul {
+      padding-inline-start: 1.25em;
+    }
+  }
+
+  @media screen and (min-width: 750px) {
+    .bienvenida-form__submit {
+      width: auto;
+      align-self: flex-start;
+      padding-inline: var(--padding-3xl);
+    }
+
+    .bienvenida-form--center .bienvenida-form__submit {
+      align-self: center;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Bienvenida QR",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Acceso"
+    },
+    {
+      "type": "text",
+      "id": "access_token_hash",
+      "label": "Hash SHA-256 del token",
+      "info": "Opcional. Pega el SHA-256 (64 caracteres) de tu token, nunca el token. Genéralo con: printf '%s' 'TOKEN' | shasum -a 256. Usa un token aleatorio de 20+ caracteres (openssl rand -hex 12). Solo se entra con ?t=TOKEN; si no, se redirige al inicio. No aplica en el editor."
+    },
+    {
+      "type": "text",
+      "id": "customer_tags",
+      "label": "Etiquetas del cliente",
+      "default": "qr-local",
+      "info": "Se añaden al cliente que se registra. Separa varias con comas."
+    },
+    {
+      "type": "header",
+      "content": "Contenido"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Título",
+      "default": "¡Bienvenido a Hope!"
+    },
+    {
+      "type": "select",
+      "id": "heading_preset",
+      "label": "Estilo del título",
+      "options": [
+        { "value": "h1", "label": "Título 1" },
+        { "value": "h2", "label": "Título 2" },
+        { "value": "h3", "label": "Título 3" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Texto",
+      "default": "<p>Déjanos tu nombre y correo para recibir novedades y promociones del local.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Campos"
+    },
+    {
+      "type": "text",
+      "id": "label_name",
+      "label": "Etiqueta del nombre",
+      "default": "Nombre"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_name",
+      "label": "Marcador del nombre",
+      "default": "Tu nombre"
+    },
+    {
+      "type": "checkbox",
+      "id": "name_required",
+      "label": "Nombre obligatorio",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "label_email",
+      "label": "Etiqueta del correo",
+      "default": "Correo electrónico"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_email",
+      "label": "Marcador del correo",
+      "default": "tu@correo.com"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Texto del botón",
+      "default": "Quiero registrarme"
+    },
+    {
+      "type": "richtext",
+      "id": "legal_text",
+      "label": "Texto legal",
+      "info": "Opcional. Aparece bajo el botón."
+    },
+    {
+      "type": "header",
+      "content": "Estados"
+    },
+    {
+      "type": "text",
+      "id": "success_heading",
+      "label": "Título de éxito",
+      "default": "¡Gracias por registrarte!"
+    },
+    {
+      "type": "richtext",
+      "id": "success_text",
+      "label": "Texto de éxito",
+      "default": "<p>Ya formas parte de la comunidad Hope.</p>"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_form_on_success",
+      "label": "Ocultar el formulario tras el envío",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "error_message",
+      "label": "Mensaje de error",
+      "default": "No pudimos completar tu registro. Revisa los datos e inténtalo de nuevo.",
+      "info": "Se muestra junto al detalle del error que devuelve Shopify."
+    },
+    {
+      "type": "header",
+      "content": "Diseño"
+    },
+    {
+      "type": "select",
+      "id": "content_alignment",
+      "label": "Alineación",
+      "options": [
+        { "value": "left", "label": "Izquierda" },
+        { "value": "center", "label": "Centro" }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Ancho máximo",
+      "min": 320,
+      "max": 800,
+      "step": 20,
+      "unit": "px",
+      "default": 560
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Esquema de color",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "Espaciado superior",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "Espaciado inferior",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 48
+    }
+  ],
+  "presets": [
+    {
+      "name": "Bienvenida QR"
+    }
+  ]
+}
+{% endschema %}
