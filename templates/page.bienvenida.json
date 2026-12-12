@@ -12,7 +12,7 @@
     "main": {
       "type": "bienvenida-form",
       "settings": {
-        "access_token_hash": "88a8dcdfaefc43ed99f6715bef4f91b11aa58dd48fe1be80a4345134ada8a581",
+        "access_token_hash": "",
         "customer_tags": "qr-local",
         "heading": "¡Bienvenido a Hope!",
         "heading_preset": "h2",
