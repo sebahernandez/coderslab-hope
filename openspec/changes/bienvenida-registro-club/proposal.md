@@ -48,7 +48,6 @@ cumpleaños y canales de promociones).
 - `templates/page.bienvenida.json`: settings nuevos y eliminación de los que ya no aplican.
 - Dependencia externa (CORS): el club autoriza `https://hopeheladeria.com`, `https://www.hopeheladeria.com` y
   `https://hopesweet.myshopify.com` (verificado el 2026-12-15). `http://127.0.0.1:9292` no está autorizado.
-- Dependencia externa (consentimiento): hoy el club rechaza `consent: false` (y su ausencia) con
-  `400 "Confirma que quieres recibir promociones."`. Hasta que el backend lo acepte, quien no marque ningún canal no
-  queda registrado y ve ese mensaje.
+- Dependencia externa (consentimiento): el club acepta `consent: false` desde el 2026-12-15 (antes respondía
+  `400 "Confirma que quieres recibir promociones."`), así que se puede registrar sin marcar ningún canal.
 - Los visitantes del QR dejan de aparecer como clientes de Shopify con la etiqueta `qr-local`.

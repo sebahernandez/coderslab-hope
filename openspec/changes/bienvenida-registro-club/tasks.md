@@ -31,7 +31,7 @@
 - [x] 4.2 Hacer editables imágenes (con `placeholder_svg_tag` cuando están vacías), textos y colores, y actualizar `templates/page.bienvenida.json`; verificado con `shopify theme check` (0 ofensas en los archivos de bienvenida) y con los ids de la plantilla y el schema coincidentes.
 - [x] 4.3 Reemplazar la casilla de consentimiento por los canales opcionales WhatsApp y correo en un `<fieldset>` con `<legend>`, y enviar `consent = true` si se marca alguno; verificado con Playwright: cuerpo exacto con WhatsApp marcado y sin errores de campo con ningún canal.
 - [x] 4.4 Reordenar los campos (nombre, apellido, local/turista, cumpleaños, teléfono, correo) y revisar estados con respuestas simuladas (vacío, datos inválidos, 422, red caída, doble clic, éxito); verificado con Playwright.
-- [ ] 4.5 Cuando el backend acepte `consent: false`, hacer un envío real autorizado sin canales y verificar respuesta 2xx. Hoy responde `400 "Confirma que quieres recibir promociones."` (2026-12-15).
+- [x] 4.5 Cuando el backend acepte `consent: false`, hacer un envío real autorizado sin canales y verificar respuesta 2xx. Antes respondía `400 "Confirma que quieres recibir promociones."`. Resultado 2026-12-15 22:20 UTC (correo `sebaprogramer+test@gmail.com`, Turista, `consent:false`, origen `https://hopeheladeria.com`): `202 {"message":"Recibimos tus datos.","couponCode":null}`. Un correo ya registrado responde `409 already_registered`.
 
 ## Workflow follow-up
 

@@ -114,9 +114,8 @@ simula éxito sin enviar. Es barato y reduce spam en un endpoint público.
 - [CORS] → Resuelto: el club autoriza `hopeheladeria.com`, `www.hopeheladeria.com` y `hopesweet.myshopify.com`.
   `127.0.0.1:9292` no, así que con `theme dev` se prueba con respuestas simuladas. Un dominio nuevo de la tienda
   requiere pedir su alta al club.
-- [El club rechaza `consent: false`] → Quien no marque ningún canal ve "Confirma que quieres recibir promociones." y
-  no queda registrado. Mitigación: pedido al backend que acepte registros sin consentimiento; el formulario ya
-  envía `false` y no requiere cambios cuando lo hagan.
+- [El club rechazaba `consent: false`] → Resuelto el 2026-12-15: el backend ya acepta registros sin canales
+  (202). Si vuelve a exigirlo, el formulario muestra su mensaje 400 sin cambios de código.
 - [Los canales elegidos no llegan al club] → Solo viaja `consent`. Se resuelve si el club agrega campos por canal.
 - [Script global de Rosetta] → `layout/theme.liquid` carga `shopify-formularios.js` en todas las páginas. No
   interviene en este formulario; se deja documentado para no confundirlo con él.
