@@ -1,0 +1,1146 @@
+{% comment %}
+  Section contract.
+  Private welcome landing reached from an in-store QR code. Registers the visitor in the
+  Rosetta Market Group loyalty club; no Shopify customer is created or tagged.
+  Layout: a rounded banner image (separate desktop and mobile images, mobile falls back to
+  desktop) above two columns that stack on mobile. The left panel holds a heading, a rich text
+  and a rounded image that grows to the bottom of the panel. The right card holds the lead
+  form (first name, last name, local/tourist, birthday, phone, email, two optional promotion
+  channels, legal text, privacy link). Blank images render Shopify placeholders.
+  Width: the wrapper uses `section section--page-width`, the same grid as the theme's
+  sections, so content spans the page width chosen in theme settings.
+  Colors are section settings exposed as `--bienvenida-*` custom properties on the wrapper.
+  The `bienvenida-form-component` custom element (assets/bienvenida-form.js) validates the
+  form and POSTs it as JSON to the merchant-configured https endpoint without reloading. The
+  endpoint URL and the keys of the two custom club fields (visitor type, birthday) are settings.
+  `consent` is sent as true when at least one channel checkbox is checked, otherwise false.
+  Optional access gate: the merchant stores the SHA-256 hex digest of a secret token, never
+  the token itself. Visitors are sent to the home page unless the SHA-256 of `?t=TOKEN`
+  matches it (computed in the browser with Web Crypto). The form stays hidden while the
+  digest is computed. A valid visit is remembered in sessionStorage (storing the hash) so
+  a reload that drops the query string keeps access.
+  The gate never runs in the theme editor and is skipped when the hash is malformed
+  (the editor shows a notice instead). It is a client-side gate: the HTML is still served,
+  so the unguessable handle and the template's noindex meta remain the real protection.
+  The hash is public, so the token must be long and random to resist brute force.
+  @example
+  <!-- Assign "page.bienvenida" to a hidden page, paste `printf '%s' TOKEN | shasum -a 256`
+       into the hash setting, check the endpoint URL and share /pages/<handle>?t=<TOKEN> -->
+{% endcomment %}
+
+{%- liquid
+  assign s = section.settings
+  assign uid = section.id
+  assign endpoint = s.endpoint_url | strip
+  assign banner = s.banner_image
+  assign banner_mobile = s.banner_image_mobile
+  assign panel_image = s.panel_image
+
+  # Gate state: off (no hash), on (valid 64-char lowercase hex) or invalid (anything else).
+  assign access_hash = s.access_token_hash | strip | downcase
+  assign hash_rest = access_hash | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' | remove: 'a' | remove: 'b' | remove: 'c' | remove: 'd' | remove: 'e' | remove: 'f'
+  assign gate_state = 'off'
+  if access_hash != blank
+    if access_hash.size == 64 and hash_rest == blank
+      assign gate_state = 'on'
+    else
+      assign gate_state = 'invalid'
+    endif
+  endif
+-%}
+
+{%- if gate_state == 'on' and request.design_mode == false -%}
+  <script>
+    (() => {
+      if (window.Shopify?.designMode) return;
+
+      const expectedHash = {{ access_hash | json }};
+      const storageKey = {{ 'bienvenida-access:' | append: section.id | json }};
+      const root = document.documentElement;
+
+      let storedHash = null;
+      try {
+        storedHash = window.sessionStorage.getItem(storageKey);
+      } catch (error) {
+        storedHash = null;
+      }
+
+      if (storedHash === expectedHash) return;
+
+      // Hide the form synchronously until the token is verified to avoid a flash before redirecting.
+      root.setAttribute('data-bienvenida-verifying', '');
+
+      const deny = () => window.location.replace({{ routes.root_url | json }});
+      const token = new URLSearchParams(window.location.search).get('t');
+
+      if (!token || !window.crypto?.subtle) {
+        deny();
+        return;
+      }
+
+      window.crypto.subtle
+        .digest('SHA-256', new TextEncoder().encode(token))
+        .then((buffer) => {
+          const digest = Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+          if (digest !== expectedHash) {
+            deny();
+            return;
+          }
+
+          try {
+            window.sessionStorage.setItem(storageKey, expectedHash);
+          } catch (error) {
+            // Storage unavailable (private mode): access still works while the URL carries the token.
+          }
+          root.removeAttribute('data-bienvenida-verifying');
+        })
+        .catch(deny);
+    })();
+  </script>
+{%- endif -%}
+
+<div class="section-background color-{{ s.color_scheme }}"></div>
+<div
+  class="section section--page-width spacing-style color-{{ s.color_scheme }}"
+  style="
+    --padding-block-start: {{ s.padding-block-start }}px;
+    --padding-block-end: {{ s.padding-block-end }}px;
+    --bienvenida-radius: {{ s.corner_radius }}px;
+    --bienvenida-panel-bg: {{ s.panel_background }};
+    --bienvenida-text: {{ s.text_color }};
+    --bienvenida-card-bg: {{ s.card_background }};
+    --bienvenida-card-border: {{ s.card_border }};
+    --bienvenida-input-border: {{ s.input_border }};
+    --bienvenida-accent: {{ s.accent_color }};
+    --bienvenida-accent-text: {{ s.accent_text_color }};
+  "
+>
+  <div class="bienvenida-form">
+    {%- if gate_state == 'invalid' and request.design_mode -%}
+      <p class="bienvenida-form__notice" role="status">
+        El hash de acceso no es un SHA-256 válido (64 caracteres hexadecimales). La página queda sin restricción de
+        acceso hasta corregirlo.
+      </p>
+    {%- endif -%}
+    {%- if endpoint == blank and request.design_mode -%}
+      <p class="bienvenida-form__notice" role="status">
+        Falta configurar la URL del endpoint del club. Mientras esté vacía, el formulario no enviará datos. Este aviso
+        solo se ve en el editor de temas.
+      </p>
+    {%- endif -%}
+
+    <div class="bienvenida-form__banner">
+      {%- if banner != blank -%}
+        <picture>
+          {%- if banner_mobile != blank -%}
+            <source
+              media="(max-width: 749px)"
+              srcset="{{ banner_mobile | image_url: width: 375 }} 375w, {{ banner_mobile | image_url: width: 750 }} 750w, {{ banner_mobile | image_url: width: 1125 }} 1125w"
+              sizes="calc(100vw - 32px)"
+              width="{{ banner_mobile.width }}"
+              height="{{ banner_mobile.height }}"
+            >
+          {%- endif -%}
+          {{
+            banner
+            | image_url: width: 2400
+            | image_tag:
+              widths: '600, 900, 1200, 1600, 2000, 2400',
+              sizes: '(min-width: 750px) calc(100vw - 80px), calc(100vw - 32px)',
+              alt: banner.alt,
+              loading: 'eager',
+              fetchpriority: 'high',
+              class: 'bienvenida-form__banner-image'
+          }}
+        </picture>
+      {%- else -%}
+        {{ 'hero-apparel-1' | placeholder_svg_tag: 'bienvenida-form__banner-image bienvenida-form__placeholder bienvenida-form__placeholder--banner' }}
+      {%- endif -%}
+    </div>
+
+    <bienvenida-form-component
+      class="bienvenida-form__layout"
+      data-endpoint="{{ endpoint | escape }}"
+      data-field-visitor-type="{{ s.field_key_visitor_type | strip | escape }}"
+      data-field-birthday="{{ s.field_key_birthday | strip | escape }}"
+      data-error-message="{{ s.error_message | escape }}"
+      data-sending-label="{{ s.sending_label | escape }}"
+      data-hide-form="{{ s.hide_form_on_success }}"
+      data-msg-required="{{ s.validation_required | escape }}"
+      data-msg-email="{{ s.validation_email | escape }}"
+      data-msg-phone="{{ s.validation_phone | escape }}"
+      data-msg-date="{{ s.validation_date | escape }}"
+    >
+      <div class="bienvenida-form__panel">
+        <div class="bienvenida-form__panel-content">
+          {%- if s.heading != blank -%}
+            <h1 class="bienvenida-form__heading">{{ s.heading }}</h1>
+          {%- endif -%}
+          {%- if s.text != blank -%}
+            <div class="bienvenida-form__text rte">{{ s.text }}</div>
+          {%- endif -%}
+        </div>
+        <div class="bienvenida-form__panel-media">
+          {%- if panel_image != blank -%}
+            {{
+              panel_image
+              | image_url: width: 1600
+              | image_tag:
+                widths: '400, 600, 800, 1000, 1200, 1600',
+                sizes: '(min-width: 750px) 45vw, calc(100vw - 32px)',
+                alt: panel_image.alt,
+                loading: 'lazy',
+                class: 'bienvenida-form__panel-image'
+            }}
+          {%- else -%}
+            {{ 'lifestyle-1' | placeholder_svg_tag: 'bienvenida-form__panel-image bienvenida-form__placeholder' }}
+          {%- endif -%}
+        </div>
+      </div>
+
+      <div class="bienvenida-form__card">
+        <div
+          ref="success"
+          class="bienvenida-form__message bienvenida-form__message--success"
+          role="status"
+          tabindex="-1"
+          hidden
+        >
+          <span class="bienvenida-form__message-icon svg-wrapper" aria-hidden="true">
+            {{- 'icon-checkmark.svg' | inline_asset_content -}}
+          </span>
+          <div class="bienvenida-form__message-body">
+            {%- if s.success_heading != blank -%}
+              <p class="bienvenida-form__message-title">{{ s.success_heading | escape }}</p>
+            {%- endif -%}
+            {%- if s.success_text != blank -%}
+              <div class="bienvenida-form__message-text rte">{{ s.success_text }}</div>
+            {%- endif -%}
+          </div>
+        </div>
+
+        <div ref="formPanel" class="bienvenida-form__form-panel">
+          <form ref="form" class="bienvenida-form__form" novalidate on:submit="/handleSubmit">
+            <div class="bienvenida-form__row">
+            <div class="bienvenida-form__field">
+              <label class="bienvenida-form__label" for="BienvenidaFirstName-{{ uid }}">{{ s.label_name | escape }}</label>
+              <input
+                id="BienvenidaFirstName-{{ uid }}"
+                class="bienvenida-form__input"
+                type="text"
+                name="first_name"
+                placeholder="{{ s.placeholder_name | escape }}"
+                autocomplete="given-name"
+                required
+                aria-describedby="BienvenidaFirstNameError-{{ uid }}"
+              >
+              <p id="BienvenidaFirstNameError-{{ uid }}" class="bienvenida-form__error" data-error-for="first_name" hidden></p>
+            </div>
+            <div class="bienvenida-form__field">
+              <label class="bienvenida-form__label" for="BienvenidaLastName-{{ uid }}">{{ s.label_last_name | escape }}</label>
+              <input
+                id="BienvenidaLastName-{{ uid }}"
+                class="bienvenida-form__input"
+                type="text"
+                name="last_name"
+                placeholder="{{ s.placeholder_last_name | escape }}"
+                autocomplete="family-name"
+                required
+                aria-describedby="BienvenidaLastNameError-{{ uid }}"
+              >
+              <p id="BienvenidaLastNameError-{{ uid }}" class="bienvenida-form__error" data-error-for="last_name" hidden></p>
+            </div>
+            </div>
+
+            <fieldset class="bienvenida-form__fieldset" aria-describedby="BienvenidaVisitorError-{{ uid }}">
+              <legend class="bienvenida-form__label">{{ s.label_visitor_type | escape }}</legend>
+              <div class="bienvenida-form__options">
+                <label class="bienvenida-form__option">
+                  <input type="radio" name="visitor_type" value="local" required>
+                  <span>{{ s.label_local | escape }}</span>
+                </label>
+                <label class="bienvenida-form__option">
+                  <input type="radio" name="visitor_type" value="tourist" required>
+                  <span>{{ s.label_tourist | escape }}</span>
+                </label>
+              </div>
+              <p id="BienvenidaVisitorError-{{ uid }}" class="bienvenida-form__error" data-error-for="visitor_type" hidden></p>
+            </fieldset>
+
+            <div class="bienvenida-form__field">
+              <label class="bienvenida-form__label" for="BienvenidaBirthday-{{ uid }}">{{ s.label_birthday | escape }}</label>
+              <input
+                id="BienvenidaBirthday-{{ uid }}"
+                class="bienvenida-form__input"
+                type="date"
+                name="birthday"
+                autocomplete="bday"
+                min="1900-01-01"
+                required
+                aria-describedby="BienvenidaBirthdayError-{{ uid }}"
+              >
+              <p id="BienvenidaBirthdayError-{{ uid }}" class="bienvenida-form__error" data-error-for="birthday" hidden></p>
+            </div>
+
+            <div class="bienvenida-form__field">
+              <label class="bienvenida-form__label" for="BienvenidaPhone-{{ uid }}">{{ s.label_phone | escape }}</label>
+              <input
+                id="BienvenidaPhone-{{ uid }}"
+                class="bienvenida-form__input"
+                type="tel"
+                name="phone"
+                placeholder="{{ s.placeholder_phone | escape }}"
+                autocomplete="tel"
+                inputmode="tel"
+                required
+                aria-describedby="BienvenidaPhoneError-{{ uid }}"
+              >
+              <p id="BienvenidaPhoneError-{{ uid }}" class="bienvenida-form__error" data-error-for="phone" hidden></p>
+            </div>
+
+            <div class="bienvenida-form__field">
+              <label class="bienvenida-form__label" for="BienvenidaEmail-{{ uid }}">{{ s.label_email | escape }}</label>
+              <input
+                id="BienvenidaEmail-{{ uid }}"
+                class="bienvenida-form__input"
+                type="email"
+                name="email"
+                placeholder="{{ s.placeholder_email | escape }}"
+                autocomplete="email"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                inputmode="email"
+                required
+                aria-describedby="BienvenidaEmailError-{{ uid }}"
+              >
+              <p id="BienvenidaEmailError-{{ uid }}" class="bienvenida-form__error" data-error-for="email" hidden></p>
+            </div>
+
+            <fieldset
+              class="bienvenida-form__promos"
+              {% if s.legal_text != blank %}
+                aria-describedby="BienvenidaLegal-{{ uid }}"
+              {% endif %}
+            >
+              {%- if s.promos_heading != blank -%}
+                <legend class="bienvenida-form__subheading">{{ s.promos_heading | escape }}</legend>
+              {%- endif -%}
+              <div class="bienvenida-form__checks">
+                <label class="bienvenida-form__check">
+                  <input type="checkbox" name="consent_whatsapp" value="true">
+                  <span>{{ s.label_consent_whatsapp | escape }}</span>
+                </label>
+                <label class="bienvenida-form__check">
+                  <input type="checkbox" name="consent_email" value="true">
+                  <span>{{ s.label_consent_email | escape }}</span>
+                </label>
+              </div>
+            </fieldset>
+
+            {%- if s.legal_text != blank -%}
+              <div id="BienvenidaLegal-{{ uid }}" class="bienvenida-form__legal rte">{{ s.legal_text }}</div>
+            {%- endif -%}
+            {%- if s.privacy_url != blank or request.design_mode -%}
+              <a class="bienvenida-form__privacy" href="{{ s.privacy_url | default: '#' }}">
+                {{- s.privacy_label | default: 'Política de privacidad' | escape -}}
+              </a>
+            {%- endif -%}
+
+            {%- comment -%} Honeypot: hidden from people and assistive tech, bots tend to fill it. {%- endcomment -%}
+            <div class="bienvenida-form__honeypot" aria-hidden="true">
+              <label for="BienvenidaCompany-{{ uid }}">Company</label>
+              <input id="BienvenidaCompany-{{ uid }}" type="text" name="company" tabindex="-1" autocomplete="off">
+            </div>
+
+            <div
+              ref="status"
+              class="bienvenida-form__message bienvenida-form__message--error"
+              role="alert"
+              hidden
+            ></div>
+
+            <button ref="submit" type="submit" class="bienvenida-form__submit">
+              {{- s.button_label | escape -}}
+            </button>
+          </form>
+        </div>
+      </div>
+    </bienvenida-form-component>
+    <script src="{{ 'bienvenida-form.js' | asset_url }}" type="module"></script>
+  </div>
+</div>
+
+{% stylesheet %}
+  .bienvenida-form__promos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-sm);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .bienvenida-form__promos > .bienvenida-form__subheading {
+    padding: 0;
+  }
+
+  .bienvenida-form {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(24px, 4vw, 40px);
+    width: 100%;
+    min-width: 0;
+    color: var(--bienvenida-text);
+  }
+
+  [data-bienvenida-verifying] .bienvenida-form {
+    visibility: hidden;
+  }
+
+  .bienvenida-form__notice {
+    margin: 0;
+    padding: var(--padding-lg);
+    border: var(--style-border-width-inputs) dashed currentColor;
+    border-radius: var(--style-border-radius-md);
+    overflow-wrap: anywhere;
+  }
+
+  .bienvenida-form__banner {
+    overflow: hidden;
+    border-radius: var(--bienvenida-radius);
+  }
+
+  .bienvenida-form__banner picture {
+    display: block;
+  }
+
+  .bienvenida-form__banner-image {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .bienvenida-form__placeholder {
+    background-color: var(--bienvenida-panel-bg);
+    fill: currentColor;
+    color: var(--bienvenida-accent);
+    object-fit: cover;
+  }
+
+  .bienvenida-form__placeholder--banner {
+    aspect-ratio: 4 / 3;
+  }
+
+  .bienvenida-form__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 32px);
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .bienvenida-form__panel {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(24px, 4vw, 40px);
+    min-width: 0;
+    overflow: hidden;
+    background-color: var(--bienvenida-panel-bg);
+    border-radius: var(--bienvenida-radius);
+  }
+
+  .bienvenida-form__panel-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-lg);
+    padding: clamp(24px, 4vw, 40px) clamp(20px, 3vw, 32px) 0;
+  }
+
+  .bienvenida-form__heading {
+    margin: 0;
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.25rem);
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--bienvenida-text);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    strong {
+      font-weight: 700;
+    }
+  }
+
+  .bienvenida-form__text {
+    color: var(--bienvenida-text);
+    overflow-wrap: anywhere;
+
+    > * {
+      margin: 0;
+    }
+
+    > * + * {
+      margin-block-start: var(--gap-lg);
+    }
+  }
+
+  .bienvenida-form__panel-media {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 280px;
+    border-radius: var(--bienvenida-radius);
+    overflow: hidden;
+  }
+
+  .bienvenida-form__panel-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .bienvenida-form__card {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xl);
+    min-width: 0;
+    padding: clamp(20px, 3.5vw, 40px);
+    background-color: var(--bienvenida-card-bg);
+    border: 1px solid var(--bienvenida-card-border);
+    border-radius: var(--bienvenida-radius);
+    color: var(--bienvenida-text);
+  }
+
+  .bienvenida-form__form-panel[hidden],
+  .bienvenida-form__message[hidden],
+  .bienvenida-form__error[hidden] {
+    display: none;
+  }
+
+  .bienvenida-form__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-lg);
+    min-width: 0;
+  }
+
+  .bienvenida-form__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-md);
+  }
+
+  @container (max-width: 279px) {
+    .bienvenida-form__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .bienvenida-form__field,
+  .bienvenida-form__fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-2xs);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .bienvenida-form__label {
+    padding: 0;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .bienvenida-form__input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 var(--padding-lg);
+    color: var(--bienvenida-text);
+    background-color: var(--bienvenida-card-bg);
+    border: 1px solid var(--bienvenida-input-border);
+    border-radius: 10px;
+    font-size: 0.9375rem;
+
+    &::placeholder {
+      color: color-mix(in srgb, var(--bienvenida-text) 50%, transparent);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline-width) solid var(--bienvenida-accent);
+      outline-offset: 2px;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-error);
+      box-shadow: 0 0 0 1px var(--color-error);
+    }
+  }
+
+  .bienvenida-form__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-md);
+  }
+
+  .bienvenida-form__option {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    min-height: 48px;
+    padding: 0 var(--padding-lg);
+    font-size: 0.9375rem;
+    background-color: var(--bienvenida-card-bg);
+    border: 1px solid var(--bienvenida-input-border);
+    border-radius: 10px;
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border-color: var(--bienvenida-accent);
+    }
+
+    &:has(input:focus-visible) {
+      outline: var(--focus-outline-width) solid var(--bienvenida-accent);
+      outline-offset: 2px;
+    }
+
+    input {
+      flex: none;
+      inline-size: 18px;
+      block-size: 18px;
+      margin: 0;
+      accent-color: var(--bienvenida-accent);
+    }
+  }
+
+  .bienvenida-form__fieldset[aria-invalid='true'] .bienvenida-form__option {
+    border-color: var(--color-error);
+  }
+
+  .bienvenida-form__subheading {
+    margin: var(--gap-xs) 0 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .bienvenida-form__checks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-2xs);
+  }
+
+  .bienvenida-form__check {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    min-height: 44px;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      inline-size: 18px;
+      block-size: 18px;
+      margin: 0;
+      accent-color: var(--bienvenida-accent);
+    }
+
+    &:has(input:focus-visible) {
+      outline: var(--focus-outline-width) solid var(--bienvenida-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .bienvenida-form__legal {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  .bienvenida-form__privacy {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--bienvenida-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:focus-visible {
+      outline: var(--focus-outline-width) solid var(--bienvenida-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .bienvenida-form__error {
+    margin: 0;
+    font-size: var(--font-size--xs);
+    font-weight: 500;
+    color: var(--color-error);
+    overflow-wrap: anywhere;
+  }
+
+  .bienvenida-form__honeypot {
+    position: absolute;
+    inset-inline-start: -9999px;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  .bienvenida-form__submit {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 var(--padding-2xl);
+    font: inherit;
+    font-weight: 600;
+    color: var(--bienvenida-accent-text);
+    background-color: var(--bienvenida-accent);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color var(--animation-speed, 0.2s) ease;
+
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--bienvenida-accent) 85%, black);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline-width) solid var(--bienvenida-accent);
+      outline-offset: 3px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+
+  .bienvenida-form__message {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap-sm);
+    padding: var(--padding-lg);
+    text-align: start;
+    border: 1px solid var(--bienvenida-card-border);
+    border-radius: 10px;
+    background-color: var(--bienvenida-panel-bg);
+    overflow-wrap: anywhere;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline-width) solid var(--bienvenida-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .bienvenida-form__message--error {
+    color: var(--color-error);
+    border-color: var(--color-error);
+    background-color: transparent;
+  }
+
+  .bienvenida-form__message-icon {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .bienvenida-form__message-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-2xs);
+    min-width: 0;
+  }
+
+  .bienvenida-form__message-title {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .bienvenida-form__message-text > * {
+    margin: 0;
+  }
+
+  @media screen and (min-width: 750px) {
+    .bienvenida-form__layout {
+      grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    }
+
+    .bienvenida-form__placeholder--banner {
+      aspect-ratio: 3 / 1;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Bienvenida QR",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Acceso"
+    },
+    {
+      "type": "text",
+      "id": "access_token_hash",
+      "label": "Hash SHA-256 del token",
+      "info": "Opcional. Pega el SHA-256 (64 caracteres) de tu token, nunca el token. Genéralo con: printf '%s' 'TOKEN' | shasum -a 256. Usa un token aleatorio de 20+ caracteres (openssl rand -hex 12). Solo se entra con ?t=TOKEN; si no, se redirige al inicio. No aplica en el editor."
+    },
+    {
+      "type": "header",
+      "content": "Banner"
+    },
+    {
+      "type": "image_picker",
+      "id": "banner_image",
+      "label": "Imagen del banner (escritorio)",
+      "info": "Si está vacía se muestra una imagen de ejemplo."
+    },
+    {
+      "type": "image_picker",
+      "id": "banner_image_mobile",
+      "label": "Imagen del banner (móvil)",
+      "info": "Opcional. Si está vacía se usa la de escritorio."
+    },
+    {
+      "type": "header",
+      "content": "Panel izquierdo"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Título",
+      "default": "Únete al club <strong>Hope</strong>"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Texto",
+      "default": "<p>Completa tus datos y se parte del club de beneficios especiales que tenemos para ti.</p><p>Siendo parte podrás acceder a <strong>promociones</strong>, <strong>cupones</strong>, <strong>descuentos exclusivos</strong> y <strong>eventos especiales</strong>.</p>"
+    },
+    {
+      "type": "image_picker",
+      "id": "panel_image",
+      "label": "Imagen del panel",
+      "info": "Si está vacía se muestra una imagen de ejemplo."
+    },
+    {
+      "type": "header",
+      "content": "Campos"
+    },
+    {
+      "type": "text",
+      "id": "label_name",
+      "label": "Etiqueta del nombre",
+      "default": "Nombre"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_name",
+      "label": "Marcador del nombre",
+      "default": "Tu nombre"
+    },
+    {
+      "type": "text",
+      "id": "label_last_name",
+      "label": "Etiqueta del apellido",
+      "default": "Apellido"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_last_name",
+      "label": "Marcador del apellido",
+      "default": "Tu apellido"
+    },
+    {
+      "type": "text",
+      "id": "label_visitor_type",
+      "label": "Etiqueta de local o turista",
+      "default": "¿Eres local o turista?"
+    },
+    {
+      "type": "text",
+      "id": "label_local",
+      "label": "Opción Local",
+      "default": "Local"
+    },
+    {
+      "type": "text",
+      "id": "label_tourist",
+      "label": "Opción Turista",
+      "default": "Turista"
+    },
+    {
+      "type": "text",
+      "id": "label_birthday",
+      "label": "Etiqueta del cumpleaños",
+      "default": "Fecha de cumpleaños"
+    },
+    {
+      "type": "text",
+      "id": "label_phone",
+      "label": "Etiqueta del teléfono",
+      "default": "Teléfono"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_phone",
+      "label": "Marcador del teléfono",
+      "default": "+58  412 123 4567"
+    },
+    {
+      "type": "text",
+      "id": "label_email",
+      "label": "Etiqueta del correo",
+      "default": "Correo electrónico"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_email",
+      "label": "Marcador del correo",
+      "default": "nombre@ejemplo.com"
+    },
+    {
+      "type": "text",
+      "id": "promos_heading",
+      "label": "Subtítulo de promociones",
+      "default": "Novedades y promociones (opcional)"
+    },
+    {
+      "type": "text",
+      "id": "label_consent_whatsapp",
+      "label": "Casilla de Whatsapp",
+      "default": "Quiero recibir promociones por Whatsapp"
+    },
+    {
+      "type": "text",
+      "id": "label_consent_email",
+      "label": "Casilla de correo",
+      "default": "Quiero recibir promociones por correo electrónico"
+    },
+    {
+      "type": "richtext",
+      "id": "legal_text",
+      "label": "Texto legal",
+      "default": "<p>Al elegir un canal, autorizas a Rosetta a usar tus datos de contacto para enviarte publicidad por ese medio. Puedes dejar de recibir estos mensajes en cualquier momento.</p>"
+    },
+    {
+      "type": "text",
+      "id": "privacy_label",
+      "label": "Texto del enlace de privacidad",
+      "default": "Política de privacidad"
+    },
+    {
+      "type": "url",
+      "id": "privacy_url",
+      "label": "Enlace de la política de privacidad",
+      "info": "Si está vacío, el enlace solo se muestra en el editor."
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Texto del botón",
+      "default": "Unirme al Club Hope"
+    },
+    {
+      "type": "text",
+      "id": "sending_label",
+      "label": "Texto del botón al enviar",
+      "default": "Enviando..."
+    },
+    {
+      "type": "header",
+      "content": "Estados"
+    },
+    {
+      "type": "text",
+      "id": "success_heading",
+      "label": "Título de éxito",
+      "default": "¡Gracias por registrarte!"
+    },
+    {
+      "type": "richtext",
+      "id": "success_text",
+      "label": "Texto de éxito",
+      "default": "<p>Ya formas parte de la comunidad Hope.</p>"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_form_on_success",
+      "label": "Ocultar el formulario tras el envío",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "error_message",
+      "label": "Mensaje de error",
+      "default": "No pudimos completar tu registro. Revisa los datos e inténtalo de nuevo.",
+      "info": "Se muestra cuando el envío falla por red, tiempo agotado o error del servidor."
+    },
+    {
+      "type": "text",
+      "id": "validation_required",
+      "label": "Error: campo obligatorio",
+      "default": "Completa este campo."
+    },
+    {
+      "type": "text",
+      "id": "validation_email",
+      "label": "Error: correo inválido",
+      "default": "Ingresa un correo válido."
+    },
+    {
+      "type": "text",
+      "id": "validation_phone",
+      "label": "Error: teléfono inválido",
+      "default": "Ingresa un teléfono válido."
+    },
+    {
+      "type": "text",
+      "id": "validation_date",
+      "label": "Error: fecha inválida",
+      "default": "Ingresa una fecha válida."
+    },
+    {
+      "type": "header",
+      "content": "Club"
+    },
+    {
+      "type": "text",
+      "id": "endpoint_url",
+      "label": "URL del endpoint",
+      "default": "https://club.rosettamarketgroup.com/api/v1/formularios/cmxosseg500019180a9ff5b11/suscripciones",
+      "info": "Debe empezar con https:// y aceptar POST con JSON y CORS desde el dominio de la tienda. Si queda vacía, el formulario no envía datos."
+    },
+    {
+      "type": "text",
+      "id": "field_key_visitor_type",
+      "label": "Clave del campo local o turista",
+      "default": "campo_0b09118fa30647ca95c209aeb709f21d",
+      "info": "Clave del campo personalizado del formulario del club."
+    },
+    {
+      "type": "text",
+      "id": "field_key_birthday",
+      "label": "Clave del campo de cumpleaños",
+      "default": "campo_d4388b3103084d5ebb5322fb948af40b",
+      "info": "Clave del campo personalizado del formulario del club."
+    },
+    {
+      "type": "header",
+      "content": "Colores"
+    },
+    {
+      "type": "color",
+      "id": "panel_background",
+      "label": "Fondo del panel",
+      "default": "#FDE7EF"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color de títulos y textos",
+      "default": "#2A1A20"
+    },
+    {
+      "type": "color",
+      "id": "card_background",
+      "label": "Fondo de la tarjeta y los campos",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "card_border",
+      "label": "Borde de la tarjeta",
+      "default": "#F3D3DE"
+    },
+    {
+      "type": "color",
+      "id": "input_border",
+      "label": "Borde de los campos",
+      "default": "#D9A7B8"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Color de acento",
+      "default": "#9B1556"
+    },
+    {
+      "type": "color",
+      "id": "accent_text_color",
+      "label": "Texto sobre el acento",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "header",
+      "content": "Diseño"
+    },
+    {
+      "type": "range",
+      "id": "corner_radius",
+      "label": "Radio de las esquinas",
+      "min": 0,
+      "max": 40,
+      "step": 4,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Esquema de color",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "Espaciado superior",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "Espaciado inferior",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 48
+    }
+  ],
+  "presets": [
+    {
+      "name": "Bienvenida QR"
+    }
+  ]
+}
+{% endschema %}

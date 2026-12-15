@@ -1,5 +1,19 @@
 
 
+{%- liquid
+  # Pages flagged with the seo.hidden metafield (e.g. private QR landing pages) never surface here,
+  # even if the search API returns them. Counts and the single-result redirect use this list too.
+  assign visible_pages = '' | split: ''
+  for result_page in predictive_search.resources.pages
+    assign page_hidden_flag = result_page.metafields.seo.hidden.value | append: ''
+    if page_hidden_flag == '1'
+      continue
+    endif
+    assign visible_page = predictive_search.resources.pages | where: 'id', result_page.id
+    assign visible_pages = visible_pages | concat: visible_page
+  endfor
+-%}
+
 {%- if predictive_search.performed or search.performed -%}
   <div
     id="predictive-search-results"
@@ -16,7 +30,7 @@
     >
       {% if predictive_search.performed %}
         {% assign search_results_count = predictive_search.resources.products.size
-          | plus: predictive_search.resources.pages.size
+          | plus: visible_pages.size
           | plus: predictive_search.resources.articles.size
           | plus: predictive_search.resources.collections.size
           | plus: predictive_search.resources.queries.size
@@ -89,19 +103,19 @@
             %}
           {% endif %}
 
-          {% if predictive_search.resources.pages.size > 0 %}
+          {% if visible_pages.size > 0 %}
             {% assign shared_results_index = shared_results_index | plus: predictive_search.resources.products.size %}
             {% assign resource_title = 'content.search_results_resource_pages' | t %}
 
             {% render 'predictive-search-resource-carousel',
               title: resource_title,
               resource_type: 'page',
-              resources: predictive_search.resources.pages
+              resources: visible_pages
             %}
           {% endif %}
 
           {% if predictive_search.resources.articles.size > 0 %}
-            {% assign shared_results_index = shared_results_index | plus: predictive_search.resources.pages.size %}
+            {% assign shared_results_index = shared_results_index | plus: visible_pages.size %}
             {% assign resource_title = 'content.search_results_resource_articles' | t %}
 
             {% render 'predictive-search-resource-carousel',
@@ -136,7 +150,7 @@
         {%- if search_results_count > 0 -%}
           {% assign total_results = predictive_search.resources.products.size
             | plus: predictive_search.resources.collections.size
-            | plus: predictive_search.resources.pages.size
+            | plus: visible_pages.size
             | plus: predictive_search.resources.articles.size
           %}
           {% assign single_result_url = null %}
@@ -145,8 +159,8 @@
               {% assign single_result_url = predictive_search.resources.products.first.url %}
             {% elsif predictive_search.resources.collections.size == 1 %}
               {% assign single_result_url = predictive_search.resources.collections.first.url %}
-            {% elsif predictive_search.resources.pages.size == 1 %}
-              {% assign single_result_url = predictive_search.resources.pages.first.url %}
+            {% elsif visible_pages.size == 1 %}
+              {% assign single_result_url = visible_pages.first.url %}
             {% elsif predictive_search.resources.articles.size == 1 %}
               {% assign single_result_url = predictive_search.resources.articles.first.url %}
             {% endif %}
