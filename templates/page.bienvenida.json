@@ -12,7 +12,7 @@
     "main": {
       "type": "bienvenida-form",
       "settings": {
-        "access_token_hash": "",
+        "access_token_hash": "4470e1b5abcc5343a5734d333a7d4f81486fb1694ef8357a405a68db30dfe256",
         "banner_image": "shopify://shop_images/hope-club.png",
         "heading": "Únete al club <strong>Hope</strong>",
         "text": "<p>Completa tus datos y se parte del club de beneficios especiales que tenemos para ti.</p><p>Siendo parte podrás acceder a <strong>promociones</strong>, <strong>cupones</strong>, <strong>descuentos exclusivos</strong> y <strong>eventos especiales</strong>.</p>",
