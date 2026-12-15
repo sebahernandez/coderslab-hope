@@ -268,20 +268,60 @@
               <p id="BienvenidaVisitorError-{{ uid }}" class="bienvenida-form__error" data-error-for="visitor_type" hidden></p>
             </fieldset>
 
-            <div class="bienvenida-form__field">
-              <label class="bienvenida-form__label" for="BienvenidaBirthday-{{ uid }}">{{ s.label_birthday | escape }}</label>
-              <input
-                id="BienvenidaBirthday-{{ uid }}"
-                class="bienvenida-form__input"
-                type="date"
-                name="birthday"
-                autocomplete="bday"
-                min="1900-01-01"
-                required
-                aria-describedby="BienvenidaBirthdayError-{{ uid }}"
-              >
+            {%- liquid
+              assign current_year = 'now' | date: '%Y' | plus: 0
+              assign oldest_year = current_year | minus: 100
+              assign month_names = s.month_names | split: ','
+            -%}
+            <fieldset
+              class="bienvenida-form__fieldset"
+              data-birthday
+              aria-describedby="BienvenidaBirthdayError-{{ uid }}"
+            >
+              <legend class="bienvenida-form__label">{{ s.label_birthday | escape }}</legend>
+              <div class="bienvenida-form__date">
+                <select
+                  class="bienvenida-form__input bienvenida-form__select"
+                  name="birthday_day"
+                  autocomplete="bday-day"
+                  aria-label="{{ s.placeholder_day | escape }}"
+                  required
+                >
+                  <option value="" selected disabled>{{ s.placeholder_day | escape }}</option>
+                  {%- for day in (1..31) -%}
+                    <option value="{{ day }}">{{ day }}</option>
+                  {%- endfor -%}
+                </select>
+                <select
+                  class="bienvenida-form__input bienvenida-form__select"
+                  name="birthday_month"
+                  autocomplete="bday-month"
+                  aria-label="{{ s.placeholder_month | escape }}"
+                  required
+                >
+                  <option value="" selected disabled>{{ s.placeholder_month | escape }}</option>
+                  {%- for month in (1..12) -%}
+                    {%- assign month_index = month | minus: 1 -%}
+                    {%- assign month_name = month_names[month_index] | strip -%}
+                    <option value="{{ month }}">{% if month_name != blank %}{{ month_name | escape }}{% else %}{{ month }}{% endif %}</option>
+                  {%- endfor -%}
+                </select>
+                <select
+                  class="bienvenida-form__input bienvenida-form__select"
+                  name="birthday_year"
+                  autocomplete="bday-year"
+                  aria-label="{{ s.placeholder_year | escape }}"
+                  required
+                >
+                  <option value="" selected disabled>{{ s.placeholder_year | escape }}</option>
+                  {%- for offset in (0..100) -%}
+                    {%- assign year = current_year | minus: offset -%}
+                    <option value="{{ year }}">{{ year }}</option>
+                  {%- endfor -%}
+                </select>
+              </div>
               <p id="BienvenidaBirthdayError-{{ uid }}" class="bienvenida-form__error" data-error-for="birthday" hidden></p>
-            </div>
+            </fieldset>
 
             <div class="bienvenida-form__field">
               <label class="bienvenida-form__label" for="BienvenidaPhone-{{ uid }}">{{ s.label_phone | escape }}</label>
@@ -582,6 +622,40 @@
       border-color: var(--color-error);
       box-shadow: 0 0 0 1px var(--color-error);
     }
+  }
+
+  .bienvenida-form__date {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--gap-sm);
+  }
+
+  .bienvenida-form__select {
+    appearance: none;
+    padding-inline: var(--padding-md) calc(var(--padding-md) + 16px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--padding-md) center;
+    background-size: 12px 8px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+
+    &:has(option[value='']:checked) {
+      color: color-mix(in srgb, var(--bienvenida-text) 50%, transparent);
+    }
+
+    option {
+      color: var(--bienvenida-text);
+    }
+  }
+
+  [dir='rtl'] .bienvenida-form__select {
+    background-position: left var(--padding-md) center;
+  }
+
+  .bienvenida-form__fieldset[aria-invalid='true'] .bienvenida-form__select {
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 1px var(--color-error);
   }
 
   .bienvenida-form__options {
@@ -899,6 +973,31 @@
       "id": "label_birthday",
       "label": "Etiqueta del cumpleaños",
       "default": "Fecha de cumpleaños"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_day",
+      "label": "Marcador del día",
+      "default": "Día"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_month",
+      "label": "Marcador del mes",
+      "default": "Mes"
+    },
+    {
+      "type": "text",
+      "id": "placeholder_year",
+      "label": "Marcador del año",
+      "default": "Año"
+    },
+    {
+      "type": "text",
+      "id": "month_names",
+      "label": "Nombres de los meses",
+      "info": "Los 12 meses en orden, separados por comas.",
+      "default": "Enero,Febrero,Marzo,Abril,Mayo,Junio,Julio,Agosto,Septiembre,Octubre,Noviembre,Diciembre"
     },
     {
       "type": "text",

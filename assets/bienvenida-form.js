@@ -41,19 +41,9 @@ class BienvenidaFormComponent extends Component {
     const { signal } = this.#lifecycle;
     const { form } = this.refs;
 
-    const birthday = form.elements.namedItem('birthday');
-    if (birthday instanceof HTMLInputElement) birthday.max = this.#today();
-
     // Re-check a field as soon as the visitor corrects it, so stale errors disappear.
     form.addEventListener('input', this.#handleFieldEdit, { signal });
     form.addEventListener('change', this.#handleFieldEdit, { signal });
-  }
-
-  updatedCallback() {
-    super.updatedCallback();
-
-    const birthday = this.refs.form.elements.namedItem('birthday');
-    if (birthday instanceof HTMLInputElement) birthday.max = this.#today();
   }
 
   disconnectedCallback() {
@@ -138,7 +128,7 @@ class BienvenidaFormComponent extends Component {
       phone: text('phone'),
       fields: {
         [visitorKey]: VISITOR_TYPE_LABELS[text('visitor_type')] ?? text('visitor_type'),
-        [birthdayKey]: text('birthday'),
+        [birthdayKey]: this.#birthdayValue(form),
       },
       // The club requires a channel: true when either optional promotion channel is checked.
       consent: data.get('consent_whatsapp') !== null || data.get('consent_email') !== null,
@@ -170,9 +160,11 @@ class BienvenidaFormComponent extends Component {
    *
    * @param {HTMLFormElement} form
    * @param {string} name
-   * @returns {HTMLInputElement | undefined} The first control when the field is invalid.
+   * @returns {HTMLElement | undefined} The control to focus when the field is invalid.
    */
   #validateField(form, name) {
+    if (name === 'birthday') return this.#validateBirthday(form);
+
     const controls = Array.from(form.querySelectorAll(`[name="${name}"]`)).filter(
       (el) => el instanceof HTMLInputElement
     );
@@ -203,11 +195,12 @@ class BienvenidaFormComponent extends Component {
    */
   #handleFieldEdit = (event) => {
     const { target } = event;
-    if (!(target instanceof HTMLInputElement)) return;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
 
     const { form, status } = this.refs;
-    const name = target.name;
-    const flagged = name === 'visitor_type' ? target.closest('fieldset') : target;
+    const isBirthday = target.name.startsWith('birthday_');
+    const name = isBirthday ? 'birthday' : target.name;
+    const flagged = name === 'visitor_type' || isBirthday ? target.closest('fieldset') : target;
 
     if (FIELD_NAMES.includes(name) && flagged?.getAttribute('aria-invalid') === 'true') {
       this.#validateField(form, name);
@@ -259,12 +252,6 @@ class BienvenidaFormComponent extends Component {
       const digits = value.replace(/\D/g, '');
       const valid = PHONE_CHARS.test(value) && digits.length >= 7 && digits.length <= 15;
       return valid ? '' : (msg.msgPhone ?? '');
-    }
-
-    if (name === 'birthday') {
-      // ISO dates compare correctly as strings; the native check also rejects unparsable values.
-      const valid = input.checkValidity() && value <= this.#today();
-      return valid ? '' : (msg.msgDate ?? '');
     }
 
     return '';
@@ -324,6 +311,61 @@ class BienvenidaFormComponent extends Component {
     } catch {
       return '';
     }
+  }
+
+  /**
+   * Validates the day/month/year selects as one field and flags their fieldset.
+   *
+   * @param {HTMLFormElement} form
+   * @returns {HTMLElement | undefined} The first empty (or the day) select when invalid.
+   */
+  #validateBirthday(form) {
+    const fieldset = form.querySelector('[data-birthday]');
+    if (!(fieldset instanceof HTMLFieldSetElement)) return undefined;
+
+    const selects = Array.from(fieldset.querySelectorAll('select'));
+    const msg = this.dataset;
+    let message = '';
+
+    if (selects.some((select) => select.value === '')) {
+      message = msg.msgRequired ?? '';
+    } else if (this.#birthdayValue(form) === '') {
+      message = msg.msgDate ?? '';
+    }
+
+    const errorEl = form.querySelector('[data-error-for="birthday"]');
+    if (errorEl instanceof HTMLElement) {
+      errorEl.textContent = message;
+      errorEl.hidden = message === '';
+    }
+
+    if (message) fieldset.setAttribute('aria-invalid', 'true');
+    else fieldset.removeAttribute('aria-invalid');
+
+    if (!message) return undefined;
+    return selects.find((select) => select.value === '') ?? selects[0];
+  }
+
+  /**
+   * Builds the birthday as YYYY-MM-DD from the three selects.
+   *
+   * @param {HTMLFormElement} form
+   * @returns {string} The date, or '' when incomplete, impossible (e.g. 31 February) or in the future.
+   */
+  #birthdayValue(form) {
+    const data = new FormData(form);
+    const day = Number(data.get('birthday_day'));
+    const month = Number(data.get('birthday_month'));
+    const year = Number(data.get('birthday_year'));
+    if (!day || !month || !year) return '';
+
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return '';
+
+    const pad = (/** @type {number} */ n) => String(n).padStart(2, '0');
+    const value = `${year}-${pad(month)}-${pad(day)}`;
+    // ISO dates compare correctly as strings.
+    return value <= this.#today() ? value : '';
   }
 
   /** @returns {string} Today's local date as YYYY-MM-DD. */
