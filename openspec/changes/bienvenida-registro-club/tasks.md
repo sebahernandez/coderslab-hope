@@ -8,15 +8,15 @@
 - [x] 1.4 Actualizar el schema: agregar `endpoint_url` (default la URL del club), `field_key_visitor_type`, `field_key_birthday`, etiquetas/placeholders de apellido, teléfono, tipo de visitante, cumpleaños y el richtext de consentimiento; eliminar `customer_tags` y `name_required`; mantener el nombre del schema en ≤25 caracteres; verificar con `shopify theme check` sin errores nuevos.
 - [x] 1.5 Mostrar en el editor (`request.design_mode`) un aviso cuando `endpoint_url` está vacío, junto al aviso de hash inválido existente; verificar en el editor con el setting vacío y lleno.
 - [x] 1.6 Actualizar `templates/page.bienvenida.json` con los settings nuevos y sin `customer_tags` / `name_required`; verificar que el JSON es válido y que `theme check` no reporta settings desconocidos.
-- [ ] 1.7 Ajustar el `{% stylesheet %}` para el fieldset de radios, la casilla, los mensajes por campo y el estado `[aria-invalid]`, reutilizando tokens del tema y propiedades lógicas; verificar en 375 px y 1280 px con Playwright.
+- [x] 1.7 Ajustar el `{% stylesheet %}` para el fieldset de radios, la casilla, los mensajes por campo y el estado `[aria-invalid]`, reutilizando tokens del tema y propiedades lógicas; verificar en 375 px y 1280 px con Playwright.
 - [x] 1.8 Actualizar el comentario de contrato de la sección (registro en el club, sin cliente de Shopify); verificar leyendo el encabezado del archivo.
 
 ## 2. Componente de envío
 
 - [x] 2.1 Crear `assets/bienvenida-form.js` con `BienvenidaFormComponent extends Component` (refs `form`, `submit`, `status`, `success`, `formPanel` con JSDoc), registrado una sola vez, `max` del cumpleaños = hoy y listeners con `AbortController` limpiados en `disconnectedCallback`; cargarlo con `<script type="module">` desde la sección; verificar en el navegador que el elemento queda definido y sin errores de consola.
-- [ ] 2.2 Implementar la validación por campo (obligatorios, correo, teléfono `^[0-9+\s()-]+$`, cumpleaños no futuro, consentimiento) con foco al primer inválido y revalidación al corregir, siguiendo `modal-descuento.js`; verificar con Playwright cada escenario de "Campos obligatorios del formulario" sin que se dispare ninguna petición.
-- [ ] 2.3 Implementar `handleSubmit`: honeypot, validación de URL `https:`, bloqueo de doble envío, `fetch` POST JSON con timeout de 10 s, payload según el spec y lectura de mensajes 4xx (400/409/422) con fallback al error genérico; verificar con Playwright interceptando la ruta (`page.route`) que el cuerpo coincide exactamente con el escenario "Payload con claves por defecto" y que se hace un solo POST.
-- [ ] 2.4 Implementar los estados: botón deshabilitado con texto de envío, éxito que oculta el formulario y enfoca el mensaje, error que conserva los datos; verificar con respuestas simuladas 201, 422 con `{"error":...}`, 500, cuerpo no JSON y `abort` de red.
+- [x] 2.2 Implementar la validación por campo (obligatorios, correo, teléfono `^[0-9+\s()-]+$`, cumpleaños no futuro, consentimiento) con foco al primer inválido y revalidación al corregir, siguiendo `modal-descuento.js`; verificar con Playwright cada escenario de "Campos obligatorios del formulario" sin que se dispare ninguna petición.
+- [x] 2.3 Implementar `handleSubmit`: honeypot, validación de URL `https:`, bloqueo de doble envío, `fetch` POST JSON con timeout de 10 s, payload según el spec y lectura de mensajes 4xx (400/409/422) con fallback al error genérico; verificar con Playwright interceptando la ruta (`page.route`) que el cuerpo coincide exactamente con el escenario "Payload con claves por defecto" y que se hace un solo POST.
+- [x] 2.4 Implementar los estados: botón deshabilitado con texto de envío, éxito que oculta el formulario y enfoca el mensaje, error que conserva los datos; verificar con respuestas simuladas 201, 422 con `{"error":...}`, 500, cuerpo no JSON y `abort` de red.
 
 ## 3. Verificación integrada
 
