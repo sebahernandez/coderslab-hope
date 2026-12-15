@@ -24,7 +24,7 @@
 - [x] 3.7 Pruebas de configuración: hash vacío (acceso libre), hash mal formado (sin puerta + aviso solo en editor), editor de temas con hash válido (sin redirección).
 - [x] 3.8 Prueba de `noindex`: verificar la meta en la página de bienvenida y su ausencia en otras páginas; anotar si Shopify agrega otra meta robots por `seo.hidden`.
 - [x] 3.9 Prueba móvil (viewport ~390px) con el flujo de token correcto y verificar diseño y estados de foco.
-- [ ] 3.10 Envío real del formulario (crea un cliente con etiqueta `qr-local`): ejecutar solo con confirmación explícita del usuario y un correo de prueba que él indique; verificar mensaje de éxito sin redirección tras la recarga.
+- [x] 3.10 ~~Envío real del formulario (crea un cliente con etiqueta `qr-local`)~~ — Obsoleta: el cambio `bienvenida-registro-club` reemplazó el formulario de cliente por el registro en el club; el envío real se verificó allí.
 
 ## Workflow follow-up
 
