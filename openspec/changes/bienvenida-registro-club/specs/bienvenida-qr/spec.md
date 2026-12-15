@@ -10,7 +10,7 @@ página MUST NOT crear ni actualizar clientes de Shopify.
 
 #### Scenario: Envío válido
 
-- **GIVEN** un visitante con acceso completa todos los campos y marca el consentimiento
+- **GIVEN** un visitante con acceso completa todos los campos obligatorios y marca al menos un canal
 - **WHEN** pulsa el botón de registro
 - **THEN** el navegador hace un único `POST` a la URL configurada con cuerpo JSON
 - **AND** no se envía ningún formulario de cliente de Shopify
@@ -23,15 +23,26 @@ página MUST NOT crear ni actualizar clientes de Shopify.
 
 ### Requirement: Formato del payload del club
 
-El cuerpo JSON SHALL contener `email`, `firstName`, `lastName` y `phone` como texto sin espacios sobrantes,
-`consent: true` y un objeto `fields` con el tipo de visitante (`Local` o `Turista`) y el cumpleaños (`YYYY-MM-DD`)
-bajo las claves de campo configuradas en la sección.
+El cuerpo JSON SHALL contener `email`, `firstName`, `lastName` y `phone` como texto sin espacios sobrantes, un
+objeto `fields` con el tipo de visitante (`Local` o `Turista`) y el cumpleaños (`YYYY-MM-DD`) bajo las claves de
+campo configuradas en la sección, y `consent`: `true` si se marcó al menos un canal de promociones, `false` si no.
 
 #### Scenario: Payload con claves por defecto
 
-- **GIVEN** las claves de campo no se modificaron
+- **GIVEN** las claves de campo no se modificaron y el visitante marcó el canal WhatsApp
 - **WHEN** Ana García, `persona@example.com`, `+584141234567`, Local, nacida el 1990-05-20, se registra
 - **THEN** el cuerpo es `{"email":"persona@example.com","firstName":"Ana","lastName":"García","phone":"+584141234567","fields":{"campo_0b09118fa30647ca95c209aeb709f21d":"Local","campo_d4388b3103084d5ebb5322fb948af40b":"1990-05-20"},"consent":true}`
+
+#### Scenario: Sin canales marcados
+
+- **GIVEN** el visitante completa los campos obligatorios y no marca WhatsApp ni correo
+- **WHEN** envía el formulario
+- **THEN** el cuerpo lleva `"consent":false`
+
+#### Scenario: Ambos canales marcados
+
+- **WHEN** el visitante marca WhatsApp y correo electrónico
+- **THEN** el cuerpo lleva `"consent":true` una sola vez y ningún campo adicional por canal
 
 #### Scenario: Claves de campo personalizadas
 
@@ -46,9 +57,9 @@ bajo las claves de campo configuradas en la sección.
 
 ### Requirement: Campos obligatorios del formulario
 
-El formulario SHALL pedir nombre, apellido, correo, teléfono, tipo de visitante (Local o Turista), fecha de
-cumpleaños y consentimiento, todos obligatorios. Con algún dato inválido, el formulario MUST NOT enviarse y SHALL
-marcar cada campo inválido con un mensaje asociado y llevar el foco al primero.
+El formulario SHALL pedir nombre, apellido, tipo de visitante (Local o Turista), fecha de cumpleaños, teléfono y
+correo, todos obligatorios. Con algún dato inválido, el formulario MUST NOT enviarse y SHALL marcar cada campo
+inválido con un mensaje asociado y llevar el foco al primero.
 
 #### Scenario: Campo vacío
 
@@ -56,10 +67,10 @@ marcar cada campo inválido con un mensaje asociado y llevar el foco al primero.
 - **THEN** no se hace el `POST`
 - **AND** el campo apellido queda marcado como inválido con su mensaje y recibe el foco
 
-#### Scenario: Sin consentimiento
+#### Scenario: Canales opcionales
 
-- **WHEN** el visitante completa todo pero no marca el consentimiento
-- **THEN** no se hace el `POST` y la casilla muestra su mensaje de error
+- **WHEN** el visitante completa los campos obligatorios sin marcar ningún canal
+- **THEN** no aparece ningún error de campo y el formulario se envía
 
 #### Scenario: Correo mal formado
 
@@ -99,6 +110,11 @@ agotado o respuesta no 2xx SHALL mostrar el mensaje de error configurado y conse
 - **WHEN** el endpoint responde 409 o 422 con `{"error":"Este correo ya está registrado"}`
 - **THEN** se muestra ese texto como error, el formulario sigue visible y los datos se conservan
 
+#### Scenario: El club exige consentimiento
+
+- **WHEN** el endpoint responde 400 con `{"message":"Confirma que quieres recibir promociones."}`
+- **THEN** se muestra ese texto como error y los datos se conservan
+
 #### Scenario: Error del servidor
 
 - **WHEN** el endpoint responde 500, 401 o un cuerpo que no es JSON
@@ -131,6 +147,61 @@ storefront el error genérico al intentar enviar.
 - **GIVEN** el setting de URL está vacío
 - **WHEN** un visitante envía el formulario válido
 - **THEN** no se hace ninguna petición y se muestra el mensaje de error genérico
+
+### Requirement: Canales de promociones opcionales
+
+El formulario SHALL ofrecer dos casillas opcionales, "WhatsApp" y "correo electrónico", agrupadas bajo un título,
+seguidas de un texto legal asociado al grupo y del enlace a la política de privacidad. Ninguna casilla viene marcada.
+
+#### Scenario: Estado inicial
+
+- **WHEN** se abre la página
+- **THEN** las dos casillas están desmarcadas y el grupo tiene un nombre accesible igual a su título
+
+#### Scenario: Enlace de privacidad sin URL
+
+- **GIVEN** el setting de URL de privacidad está vacío
+- **WHEN** se abre la página en el storefront
+- **THEN** el enlace no se muestra
+- **AND** en el editor de temas sí se muestra para poder configurarlo
+
+### Requirement: Diseño de la página de bienvenida
+
+La sección SHALL ocupar el ancho de página del tema y mostrar un banner con imagen, un panel con título, texto e
+imagen, y una tarjeta con el formulario. Desde 750 px el panel y la tarjeta SHALL ir en dos columnas; por debajo,
+apilados en el orden banner, panel, formulario.
+
+#### Scenario: Escritorio
+
+- **WHEN** la página se ve a 1280 px de ancho
+- **THEN** el banner ocupa el ancho de página y debajo el panel y la tarjeta van lado a lado
+
+#### Scenario: Móvil
+
+- **WHEN** la página se ve a 390 px de ancho
+- **THEN** banner, panel y formulario se apilan en ese orden sin desbordar horizontalmente
+
+#### Scenario: Imagen de banner para móvil
+
+- **GIVEN** hay imagen de banner de escritorio y de móvil
+- **WHEN** la página se ve por debajo de 750 px
+- **THEN** se muestra la imagen de móvil; si no hay imagen de móvil, se usa la de escritorio
+
+### Requirement: Contenido editable
+
+Las imágenes, los textos y los colores de la sección SHALL ser editables desde el editor de temas. Una imagen sin
+asignar SHALL mostrar un placeholder de Shopify en su lugar.
+
+#### Scenario: Imagen vacía
+
+- **GIVEN** el panel no tiene imagen asignada
+- **WHEN** se abre la página
+- **THEN** en su lugar se ve un placeholder y el diseño no se rompe
+
+#### Scenario: Cambio de color de acento
+
+- **WHEN** el comerciante cambia el color de acento
+- **THEN** cambian el botón, el enlace de privacidad, el foco y las casillas y radios marcados
 
 ## REMOVED Requirements
 
