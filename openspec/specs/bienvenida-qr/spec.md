@@ -206,6 +206,27 @@ inválido con un mensaje asociado y llevar el foco al primero.
 - **WHEN** el visitante lo completa
 - **THEN** el mensaje de error del apellido desaparece
 
+### Requirement: Selector de fecha de cumpleaños
+
+La fecha de cumpleaños SHALL pedirse con tres listas (día, mes y año) en lugar del selector de calendario nativo, y
+SHALL validarse como un solo campo. La lista de años SHALL ir del año actual hacia atrás, cubriendo 100 años. Los
+nombres de los meses y los textos de las tres listas SHALL ser editables desde el editor de temas.
+
+#### Scenario: Cumpleaños incompleto
+
+- **WHEN** el visitante elige día y mes pero no el año y envía el formulario
+- **THEN** no se hace el `POST`, la fecha se marca como obligatoria y el foco va a la lista del año
+
+#### Scenario: Fecha imposible
+
+- **WHEN** el visitante elige 31, Febrero y 1990
+- **THEN** no se hace el `POST` y la fecha se marca como inválida
+
+#### Scenario: Cumpleaños completo
+
+- **WHEN** el visitante elige 5, Marzo y 1990
+- **THEN** el payload lleva el cumpleaños como `1990-03-05`
+
 ### Requirement: Estados del envío
 
 Durante el envío el botón SHALL quedar deshabilitado e indicar que se está enviando. Ante una respuesta 2xx la
