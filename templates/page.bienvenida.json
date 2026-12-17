@@ -38,7 +38,7 @@
         "button_label": "Unirme al Club Hope",
         "sending_label": "Enviando...",
         "success_heading": "¡Gracias por registrarte!",
-        "success_text": "<p>Ya formas parte de la comunidad Hope.</p>",
+        "success_text": "<p>Ya formas parte del Club Hope.</p>",
         "hide_form_on_success": true,
         "error_message": "No pudimos completar tu registro. Revisa los datos e inténtalo de nuevo.",
         "validation_required": "Completa este campo.",
