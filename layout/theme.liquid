@@ -36,6 +36,12 @@
 
     {{ content_for_header }}
     {% unless request.design_mode %}
+      {%- if request.page_type == 'product' and product.selected_or_first_available_variant -%}
+        {%- assign analytics_variant = product.selected_or_first_available_variant -%}
+        <meta id="hope-analytics-product" content=""
+          data-product-id="{{ product.id }}" data-name="{{ product.title | escape }}"
+          data-variant="{{ analytics_variant.title | escape }}" data-price="{{ analytics_variant.price | divided_by: 100.0 }}">
+      {%- endif -%}
       <script id="hope-storefront-gtm">
         (() => {
           const containerId = 'GTM-PBJ7BSGS';
@@ -51,6 +57,75 @@
           // Keep the published all-click conversion out of the storefront.
           dataLayer.push({ 'gtm.blocklist': ['awct'] });
 
+          let analyticsLoaded = false;
+          const measurementId = 'G-Z6EPEQ4RVX';
+          const currency = {{ cart.currency.iso_code | default: shop.currency | json }};
+
+          function sendEcommerce(name, items) {
+            if (!items.length || !shopify.customerPrivacy?.analyticsProcessingAllowed()) return;
+            const value = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            consent('event', name, { send_to: measurementId, currency, value, items });
+          }
+
+          function trackCartAdds() {
+            const originalFetch = window.fetch;
+            window.fetch = function (input, init) {
+              const result = originalFetch.apply(this, arguments);
+              const url = typeof input === 'string' || input instanceof URL ? input : input?.url;
+              if (!url || (init?.method || input?.method || 'GET').toUpperCase() !== 'POST') return result;
+              let destination;
+              try { destination = new URL(url, location.href); } catch { return result; }
+              if (destination?.origin !== location.origin || !/\/cart\/add\.js$/.test(destination.pathname)) return result;
+              result.then(async response => {
+                if (!response.ok || !shopify.customerPrivacy?.analyticsProcessingAllowed()) return;
+                const data = await response.clone().json();
+                if (data.status >= 400) return;
+                const body = init?.body;
+                let requestItems = [];
+                if (body instanceof FormData || body instanceof URLSearchParams) {
+                  requestItems = [{ id: body.get('id'), quantity: body.get('quantity') }];
+                } else if (typeof body === 'string') {
+                  try {
+                    const data = JSON.parse(body);
+                    requestItems = data.items ?? [data];
+                  } catch {
+                    const fields = new URLSearchParams(body);
+                    requestItems = [{ id: fields.get('id'), quantity: fields.get('quantity') }];
+                  }
+                }
+                const items = (data.items ?? [data]).filter(item => item.product_id && Number.isFinite(item.price)).map(item => {
+                  const requested = requestItems.find(line => String(line.id) === String(item.variant_id ?? item.id));
+                  return {
+                    item_id: String(item.product_id),
+                    item_name: item.product_title,
+                    item_variant: item.variant_title,
+                    price: item.price / 100,
+                    quantity: Number(requested?.quantity) || 1,
+                  };
+                });
+                sendEcommerce('add_to_cart', items);
+              }).catch(() => {});
+              return result;
+            };
+          }
+
+          function startAnalytics() {
+            if (analyticsLoaded) return;
+            analyticsLoaded = true;
+            consent('js', new Date());
+            consent('config', measurementId, { page_location: location.href });
+            const tag = document.createElement('script');
+            tag.async = true;
+            tag.dataset.hopeGa4 = '';
+            tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+            document.head.appendChild(tag);
+            const product = document.getElementById('hope-analytics-product')?.dataset;
+            if (product) sendEcommerce('view_item', [{
+              item_id: product.productId, item_name: product.name, item_variant: product.variant,
+              price: Number(product.price), quantity: 1,
+            }]);
+            trackCartAdds();
+          }
           let loaded = false;
           function updateConsent() {
             const privacy = shopify.customerPrivacy;
@@ -62,6 +137,7 @@
               ad_storage: marketing ? 'granted' : 'denied',
               ad_user_data: 'denied', ad_personalization: 'denied',
             });
+            if (analytics) startAnalytics();
             if (loaded || !analytics || !marketing) return;
             loaded = true;
             dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
