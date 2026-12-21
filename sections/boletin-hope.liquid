@@ -1,0 +1,816 @@
+{% comment %}
+  Section contract.
+  Renders the Hope newsletter: a full-bleed background photo (independent desktop and
+  mobile images, each falling back to the other) behind a centered frosted-glass card.
+  The card stacks merchant-managed blocks: title, supporting text and the email form.
+  Each block owns its copy and colors; the section owns the background, overlay, height
+  and the card surface (width, blur, fill, border, radius, padding, alignment).
+  The form posts to Shopify's customer form, which tags the contact as newsletter.
+  @example
+  <!-- Footer group → "Boletín Hope" → set desktop/mobile background and edit its blocks -->
+{% endcomment %}
+
+{% liquid
+  assign s = section.settings
+  assign image_desktop = s.image_desktop | default: s.image_mobile
+  assign image_mobile = s.image_mobile | default: s.image_desktop
+
+  assign position_desktop = image_desktop.presentation.focal_point | default: 'center'
+  assign position_mobile = image_mobile.presentation.focal_point | default: 'center'
+
+  case s.content_alignment
+    when 'left'
+      assign card_items = 'flex-start'
+    when 'right'
+      assign card_items = 'flex-end'
+    else
+      assign card_items = 'center'
+  endcase
+%}
+
+<div
+  class="boletin-hope"
+  style="
+    --bh-bg: {{ s.background_color }};
+    --bh-overlay: {{ s.overlay_color }};
+    --bh-min-height: {{ s.min_height }}px;
+    --bh-min-height-mobile: {{ s.min_height_mobile }}px;
+    --bh-padding-block: {{ s.padding_block }}px;
+    --bh-padding-block-mobile: {{ s.padding_block_mobile }}px;
+    --bh-pos: {{ position_desktop }};
+    --bh-pos-mobile: {{ position_mobile }};
+    --bh-card-max-width: {{ s.card_max_width }}px;
+    --bh-card-bg: {{ s.card_background }};
+    --bh-card-blur: {{ s.card_blur }}px;
+    --bh-card-border-color: {{ s.card_border_color }};
+    --bh-card-border-width: {{ s.card_border_width }}px;
+    --bh-card-radius: {{ s.card_radius }}px;
+    --bh-card-padding-block: {{ s.card_padding_block }}px;
+    --bh-card-padding-inline: {{ s.card_padding_inline }}px;
+    --bh-card-gap: {{ s.card_gap }}px;
+    --bh-card-items: {{ card_items }};
+    --bh-card-text-align: {{ s.content_alignment }};
+  "
+>
+  {%- if image_desktop != blank -%}
+    <picture class="boletin-hope__media">
+      {%- if image_mobile != image_desktop -%}
+        <source
+          media="(max-width: 749px)"
+          srcset="
+            {{ image_mobile | image_url: width: 375 }} 375w,
+            {{ image_mobile | image_url: width: 750 }} 750w,
+            {{ image_mobile | image_url: width: 1100 }} 1100w,
+            {{ image_mobile | image_url: width: 1500 }} 1500w
+          "
+          sizes="100vw"
+          width="{{ image_mobile.width }}"
+          height="{{ image_mobile.height }}"
+        >
+      {%- endif -%}
+      {{
+        image_desktop
+        | image_url: width: 2600
+        | image_tag:
+          widths: '375, 750, 1100, 1500, 1920, 2600',
+          sizes: '100vw',
+          loading: 'lazy',
+          alt: '',
+          class: 'boletin-hope__image'
+      }}
+    </picture>
+  {%- endif -%}
+
+  <div class="boletin-hope__inner page-width">
+    <div class="boletin-hope__card">
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
+          {%- when 'title' -%}
+            {%- if block.settings.title != blank -%}
+              <h2
+                class="boletin-hope__title{% if block.settings.uppercase %} boletin-hope__title--uppercase{% endif %}"
+                style="--bh-size: {{ block.settings.size }}px; --bh-size-mobile: {{ block.settings.size_mobile }}px; --bh-weight: {{ block.settings.weight }}; --bh-tracking: {{ block.settings.letter_spacing | divided_by: 100.0 }}em; --bh-color: {{ block.settings.color }};"
+                {{ block.shopify_attributes }}
+              >
+                {{ block.settings.title | escape }}
+              </h2>
+            {%- endif -%}
+
+          {%- when 'text' -%}
+            {%- if block.settings.text != blank -%}
+              <p
+                class="boletin-hope__text{% if block.settings.uppercase %} boletin-hope__text--uppercase{% endif %}"
+                style="--bh-size: {{ block.settings.size }}px; --bh-size-mobile: {{ block.settings.size_mobile }}px; --bh-weight: {{ block.settings.weight }}; --bh-tracking: {{ block.settings.letter_spacing | divided_by: 100.0 }}em; --bh-color: {{ block.settings.color }};"
+                {{ block.shopify_attributes }}
+              >
+                {{ block.settings.text }}
+              </p>
+            {%- endif -%}
+
+          {%- when 'form' -%}
+            {%- liquid
+              # Blank copy falls back to the theme translations used by the email-signup block.
+              if block.settings.placeholder != blank
+                assign placeholder = block.settings.placeholder
+              else
+                assign placeholder = 'blocks.email_signup.placeholder' | t
+              endif
+              if block.settings.button_label != blank
+                assign button_label = block.settings.button_label
+              else
+                assign button_label = 'actions.sign_up' | t
+              endif
+              assign error_id = 'BoletinHope-error-' | append: block.id
+              assign success_id = 'BoletinHope-success-' | append: block.id
+            -%}
+            <div
+              class="boletin-hope__form-block"
+              style="
+                --bh-field-max-width: {{ block.settings.field_max_width }}px;
+                --bh-field-bg: {{ block.settings.input_background }};
+                --bh-field-fg: {{ block.settings.input_text_color }};
+                --bh-field-border: {{ block.settings.input_border_color }};
+                --bh-field-radius: {{ block.settings.radius }}px;
+                --bh-button-bg: {{ block.settings.button_background }};
+                --bh-button-fg: {{ block.settings.button_text_color }};
+                --bh-button-bg-hover: {{ block.settings.button_background_hover }};
+                --bh-message-color: {{ block.settings.message_color }};
+              "
+              {{ block.shopify_attributes }}
+            >
+              {%- form 'customer', class: 'boletin-hope__form' -%}
+                <div class="boletin-hope__field">
+                  <label for="BoletinHope-email-{{ block.id }}" class="visually-hidden">
+                    {{- 'blocks.email_signup.label' | t -}}
+                  </label>
+                  <input
+                    id="BoletinHope-email-{{ block.id }}"
+                    class="boletin-hope__input"
+                    type="email"
+                    name="contact[email]"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    autocomplete="email"
+                    placeholder="{{ placeholder | escape }}"
+                    required
+                    {% if form.errors %}
+                      autofocus
+                      aria-invalid="true"
+                      aria-describedby="{{ error_id }}"
+                    {% elsif form.posted_successfully? %}
+                      aria-describedby="{{ success_id }}"
+                    {% endif %}
+                  >
+                  <button type="submit" class="boletin-hope__button">
+                    {{- button_label | escape -}}
+                  </button>
+                </div>
+
+                {%- if form.errors -%}
+                  <div id="{{ error_id }}" class="boletin-hope__message" tabindex="-1">
+                    <svg
+                      viewBox="0 0 20 20"
+                      xmlns="http://www.w3.org/2000/svg"
+                      focusable="false"
+                      aria-hidden="true"
+                      class="boletin-hope__message-icon"
+                    >
+                      {%- render 'icon', icon: 'error' -%}
+                    </svg>
+                    <span>
+                      {{- form.errors.translated_fields.email | capitalize }}
+                      {{ form.errors.messages.email -}}
+                    </span>
+                  </div>
+                {%- endif -%}
+
+                {%- if form.posted_successfully? -%}
+                  <div id="{{ success_id }}" class="boletin-hope__message" tabindex="-1">
+                    <span class="svg-wrapper boletin-hope__message-icon">
+                      {{- 'icon-checkmark.svg' | inline_asset_content -}}
+                    </span>
+                    <span>{{ 'blocks.email_signup.success' | t }}</span>
+                  </div>
+                {%- endif -%}
+              {%- endform -%}
+            </div>
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  .boletin-hope {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    min-block-size: var(--bh-min-height);
+    padding-block: var(--bh-padding-block);
+    overflow: hidden;
+    background-color: var(--bh-bg);
+
+    @media screen and (max-width: 749px) {
+      min-block-size: var(--bh-min-height-mobile);
+      padding-block: var(--bh-padding-block-mobile);
+    }
+  }
+
+  .boletin-hope::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--bh-overlay);
+    pointer-events: none;
+  }
+
+  .boletin-hope__media {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+
+  .boletin-hope__image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: var(--bh-pos);
+
+    @media screen and (max-width: 749px) {
+      object-position: var(--bh-pos-mobile);
+    }
+  }
+
+  .boletin-hope__inner {
+    display: flex;
+    justify-content: center;
+    inline-size: 100%;
+    min-width: 0;
+
+    @media screen and (max-width: 749px) {
+      padding-inline: 16px;
+    }
+  }
+
+  .boletin-hope__card {
+    display: flex;
+    flex-direction: column;
+    align-items: var(--bh-card-items);
+    gap: var(--bh-card-gap);
+    inline-size: 100%;
+    max-inline-size: var(--bh-card-max-width);
+    min-width: 0;
+    padding-block: var(--bh-card-padding-block);
+    padding-inline: var(--bh-card-padding-inline);
+    text-align: var(--bh-card-text-align);
+    background-color: var(--bh-card-bg);
+    border: var(--bh-card-border-width) solid var(--bh-card-border-color);
+    border-radius: var(--bh-card-radius);
+    backdrop-filter: blur(var(--bh-card-blur)) saturate(1.2);
+    -webkit-backdrop-filter: blur(var(--bh-card-blur)) saturate(1.2);
+
+    @media screen and (max-width: 749px) {
+      padding-block: calc(var(--bh-card-padding-block) * 0.75);
+      padding-inline: min(var(--bh-card-padding-inline), 20px);
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .boletin-hope__card {
+      background-color: rgb(60 20 35 / 0.75);
+    }
+  }
+
+  .boletin-hope__title,
+  .boletin-hope__text {
+    margin: 0;
+    max-inline-size: 100%;
+    color: var(--bh-color);
+    font-size: var(--bh-size);
+    font-weight: var(--bh-weight);
+    letter-spacing: var(--bh-tracking);
+    overflow-wrap: anywhere;
+
+    @media screen and (max-width: 749px) {
+      font-size: var(--bh-size-mobile);
+    }
+  }
+
+  .boletin-hope__title {
+    line-height: 1.15;
+  }
+
+  .boletin-hope__text {
+    line-height: 1.4;
+  }
+
+  .boletin-hope__title--uppercase,
+  .boletin-hope__text--uppercase {
+    text-transform: uppercase;
+  }
+
+  .boletin-hope__form-block {
+    inline-size: 100%;
+    max-inline-size: var(--bh-field-max-width);
+    min-width: 0;
+  }
+
+  .boletin-hope__form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .boletin-hope__field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px;
+    padding-inline-start: 18px;
+    background-color: var(--bh-field-bg);
+    border: 1px solid var(--bh-field-border);
+    border-radius: var(--bh-field-radius);
+  }
+
+  .boletin-hope__field:has(.boletin-hope__input:focus-visible) {
+    outline: 2px solid var(--bh-message-color);
+    outline-offset: 3px;
+  }
+
+  .boletin-hope__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-block-size: 44px;
+    padding: 0;
+    color: var(--bh-field-fg);
+    font: inherit;
+    font-size: 15px;
+    background: transparent;
+    border: 0;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .boletin-hope__input::placeholder {
+    color: var(--bh-field-fg);
+    opacity: 0.75;
+  }
+
+  .boletin-hope__button {
+    flex: 0 0 auto;
+    min-block-size: 44px;
+    padding-block: 0;
+    padding-inline: 24px;
+    color: var(--bh-button-fg);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    background-color: var(--bh-button-bg);
+    border: 0;
+    border-radius: calc(var(--bh-field-radius) - 4px);
+    cursor: pointer;
+    transition: background-color var(--animation-speed, 0.2s) var(--animation-easing, ease);
+
+    &:hover {
+      background-color: var(--bh-button-bg-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--bh-message-color);
+      outline-offset: 3px;
+    }
+
+    @media screen and (max-width: 749px) {
+      padding-inline: 16px;
+    }
+  }
+
+  .boletin-hope__message {
+    display: flex;
+    align-items: center;
+    justify-content: var(--bh-card-items);
+    gap: 6px;
+    color: var(--bh-message-color);
+    font-size: 14px;
+  }
+
+  .boletin-hope__message-icon {
+    flex: 0 0 auto;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .boletin-hope__button {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Boletín Hope",
+  "tag": "section",
+  "class": "boletin-hope-section",
+  "enabled_on": {
+    "groups": ["footer"]
+  },
+  "settings": [
+    { "type": "header", "content": "Imagen de fondo" },
+    {
+      "type": "image_picker",
+      "id": "image_desktop",
+      "label": "Imagen escritorio",
+      "info": "Si no hay imagen móvil, se usa también en móvil."
+    },
+    {
+      "type": "image_picker",
+      "id": "image_mobile",
+      "label": "Imagen móvil",
+      "info": "Se muestra hasta 749 px. Si está vacía, se usa la de escritorio."
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Color de fondo",
+      "info": "Visible cuando no hay imagen.",
+      "default": "#d98bb0"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Superposición sobre la imagen",
+      "info": "Usa transparencia para oscurecer o teñir la foto.",
+      "default": "#00000000"
+    },
+    { "type": "header", "content": "Tamaño de la sección" },
+    {
+      "type": "range",
+      "id": "min_height",
+      "label": "Alto mínimo escritorio",
+      "min": 200,
+      "max": 700,
+      "step": 10,
+      "unit": "px",
+      "default": 330
+    },
+    {
+      "type": "range",
+      "id": "min_height_mobile",
+      "label": "Alto mínimo móvil",
+      "min": 200,
+      "max": 700,
+      "step": 10,
+      "unit": "px",
+      "default": 420
+    },
+    {
+      "type": "range",
+      "id": "padding_block",
+      "label": "Espaciado vertical escritorio",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 64
+    },
+    {
+      "type": "range",
+      "id": "padding_block_mobile",
+      "label": "Espaciado vertical móvil",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 48
+    },
+    { "type": "header", "content": "Tarjeta" },
+    {
+      "type": "select",
+      "id": "content_alignment",
+      "label": "Alineación del contenido",
+      "options": [
+        { "value": "left", "label": "Izquierda" },
+        { "value": "center", "label": "Centro" },
+        { "value": "right", "label": "Derecha" }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "card_max_width",
+      "label": "Ancho máximo",
+      "min": 320,
+      "max": 1000,
+      "step": 10,
+      "unit": "px",
+      "default": 700
+    },
+    {
+      "type": "color",
+      "id": "card_background",
+      "label": "Color de relleno",
+      "info": "Usa transparencia para el efecto vidrio.",
+      "default": "#5a1e3a94"
+    },
+    {
+      "type": "range",
+      "id": "card_blur",
+      "label": "Desenfoque del fondo",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "card_border_color",
+      "label": "Color del borde",
+      "default": "#ffffff59"
+    },
+    {
+      "type": "range",
+      "id": "card_border_width",
+      "label": "Grosor del borde",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "card_radius",
+      "label": "Radio de esquinas",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "card_padding_block",
+      "label": "Espaciado interno vertical",
+      "min": 8,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "card_padding_inline",
+      "label": "Espaciado interno horizontal",
+      "min": 8,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "card_gap",
+      "label": "Separación entre elementos",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    }
+  ],
+  "blocks": [
+    {
+      "type": "title",
+      "name": "Título",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título",
+          "default": "Boletín de Hope"
+        },
+        {
+          "type": "range",
+          "id": "size",
+          "label": "Tamaño escritorio",
+          "min": 16,
+          "max": 72,
+          "step": 1,
+          "unit": "px",
+          "default": 36
+        },
+        {
+          "type": "range",
+          "id": "size_mobile",
+          "label": "Tamaño móvil",
+          "min": 14,
+          "max": 56,
+          "step": 1,
+          "unit": "px",
+          "default": 28
+        },
+        {
+          "type": "select",
+          "id": "weight",
+          "label": "Grosor",
+          "options": [
+            { "value": "400", "label": "Normal" },
+            { "value": "500", "label": "Medio" },
+            { "value": "600", "label": "Semi negrita" },
+            { "value": "700", "label": "Negrita" }
+          ],
+          "default": "500"
+        },
+        {
+          "type": "checkbox",
+          "id": "uppercase",
+          "label": "Mayúsculas",
+          "default": true
+        },
+        {
+          "type": "range",
+          "id": "letter_spacing",
+          "label": "Espaciado entre letras",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "%",
+          "default": 0
+        },
+        {
+          "type": "color",
+          "id": "color",
+          "label": "Color",
+          "default": "#ffffff"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "Texto",
+      "settings": [
+        {
+          "type": "inline_richtext",
+          "id": "text",
+          "label": "Texto",
+          "default": "Recibe por correo nuestros nuevos sabores y promociones."
+        },
+        {
+          "type": "range",
+          "id": "size",
+          "label": "Tamaño escritorio",
+          "min": 10,
+          "max": 32,
+          "step": 1,
+          "unit": "px",
+          "default": 15
+        },
+        {
+          "type": "range",
+          "id": "size_mobile",
+          "label": "Tamaño móvil",
+          "min": 10,
+          "max": 28,
+          "step": 1,
+          "unit": "px",
+          "default": 13
+        },
+        {
+          "type": "select",
+          "id": "weight",
+          "label": "Grosor",
+          "options": [
+            { "value": "400", "label": "Normal" },
+            { "value": "500", "label": "Medio" },
+            { "value": "600", "label": "Semi negrita" }
+          ],
+          "default": "500"
+        },
+        {
+          "type": "checkbox",
+          "id": "uppercase",
+          "label": "Mayúsculas",
+          "default": true
+        },
+        {
+          "type": "range",
+          "id": "letter_spacing",
+          "label": "Espaciado entre letras",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "%",
+          "default": 6
+        },
+        {
+          "type": "color",
+          "id": "color",
+          "label": "Color",
+          "default": "#ffffff"
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "name": "Formulario",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "placeholder",
+          "label": "Texto del campo",
+          "info": "Si está vacío, se usa la traducción del tema."
+        },
+        {
+          "type": "text",
+          "id": "button_label",
+          "label": "Texto del botón",
+          "default": "Suscribirme"
+        },
+        {
+          "type": "range",
+          "id": "field_max_width",
+          "label": "Ancho máximo del campo",
+          "min": 280,
+          "max": 700,
+          "step": 10,
+          "unit": "px",
+          "default": 480
+        },
+        {
+          "type": "range",
+          "id": "radius",
+          "label": "Radio del campo",
+          "min": 0,
+          "max": 40,
+          "step": 2,
+          "unit": "px",
+          "default": 28
+        },
+        { "type": "header", "content": "Colores del campo" },
+        {
+          "type": "color",
+          "id": "input_background",
+          "label": "Fondo",
+          "default": "#ffffffe0"
+        },
+        {
+          "type": "color",
+          "id": "input_text_color",
+          "label": "Texto",
+          "default": "#4a2236"
+        },
+        {
+          "type": "color",
+          "id": "input_border_color",
+          "label": "Borde",
+          "default": "#ffffff99"
+        },
+        { "type": "header", "content": "Colores del botón" },
+        {
+          "type": "color",
+          "id": "button_background",
+          "label": "Fondo",
+          "default": "#6b1042"
+        },
+        {
+          "type": "color",
+          "id": "button_background_hover",
+          "label": "Fondo al pasar el cursor",
+          "default": "#4f0a30"
+        },
+        {
+          "type": "color",
+          "id": "button_text_color",
+          "label": "Texto",
+          "default": "#ffffff"
+        },
+        { "type": "header", "content": "Mensajes" },
+        {
+          "type": "color",
+          "id": "message_color",
+          "label": "Color de mensajes y foco",
+          "default": "#ffffff"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Boletín Hope",
+      "blocks": [
+        { "type": "title" },
+        { "type": "text" },
+        { "type": "form" }
+      ]
+    }
+  ]
+}
+{% endschema %}

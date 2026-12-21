@@ -11,68 +11,75 @@
   "type": "footer",
   "name": "Footer",
   "sections": {
-    "section_UQAVzq": {
-      "type": "section",
+    "boletin_hope": {
+      "type": "boletin-hope",
       "blocks": {
-        "email_signup_GfLLyk": {
-          "type": "email-signup",
+        "title_boletin": {
+          "type": "title",
           "settings": {
             "title": "Boletín de Hope",
-            "title_font_size": 32,
-            "title_type_preset": "h2",
-            "text": "<p>Recibe por correo nuestros nuevos sabores y promociones.</p>",
-            "content_alignment": "center",
-            "width": "custom",
-            "custom_width": 50,
-            "inherit_color_scheme": true,
-            "color_scheme": "",
-            "border_style": "all",
-            "border_width": 1,
-            "border_radius": 100,
-            "input_type_preset": "paragraph",
-            "style_class": "button",
-            "display_type": "text",
-            "label": "Suscribirme",
-            "integrated_button": true,
-            "button_type_preset": "paragraph",
-            "padding-block-start": 0,
-            "padding-block-end": 0,
-            "padding-inline-start": 0,
-            "padding-inline-end": 0
-          },
-          "blocks": {}
+            "size": 36,
+            "size_mobile": 28,
+            "weight": "500",
+            "uppercase": true,
+            "letter_spacing": 0,
+            "color": "#ffffff"
+          }
+        },
+        "text_boletin": {
+          "type": "text",
+          "settings": {
+            "text": "Recibe por correo nuestros nuevos sabores y promociones.",
+            "size": 15,
+            "size_mobile": 13,
+            "weight": "500",
+            "uppercase": true,
+            "letter_spacing": 6,
+            "color": "#ffffff"
+          }
+        },
+        "form_boletin": {
+          "type": "form",
+          "settings": {
+            "placeholder": "Dirección de correo",
+            "button_label": "Suscribirme",
+            "field_max_width": 480,
+            "radius": 28,
+            "input_background": "#ffffffe0",
+            "input_text_color": "#4a2236",
+            "input_border_color": "#ffffff99",
+            "button_background": "#6b1042",
+            "button_background_hover": "#4f0a30",
+            "button_text_color": "#ffffff",
+            "message_color": "#ffffff"
+          }
         }
       },
       "block_order": [
-        "email_signup_GfLLyk"
+        "title_boletin",
+        "text_boletin",
+        "form_boletin"
       ],
-      "name": "t:names.email_signup",
+      "name": "Boletín Hope",
       "settings": {
-        "content_direction": "column",
-        "vertical_on_mobile": true,
-        "horizontal_alignment": "flex-start",
-        "vertical_alignment": "center",
-        "align_baseline": false,
-        "horizontal_alignment_flex_direction_column": "center",
-        "vertical_alignment_flex_direction_column": "center",
-        "gap": 16,
-        "section_width": "page-width",
-        "section_height": "",
-        "section_height_custom": 50,
-        "color_scheme": "scheme-boletin",
-        "background_media": "none",
-        "video_position": "cover",
-        "background_image_position": "cover",
-        "border": "none",
-        "border_width": 1,
-        "border_opacity": 100,
-        "border_radius": 0,
-        "toggle_overlay": false,
-        "overlay_color": "#00000026",
-        "overlay_style": "solid",
-        "gradient_direction": "to top",
-        "padding-block-start": 40,
-        "padding-block-end": 40
+        "image_desktop": "shopify://shop_images/boletin-hope-palmeras.png",
+        "image_mobile": "shopify://shop_images/boletin-hope-palmeras.png",
+        "background_color": "#d98bb0",
+        "overlay_color": "#00000000",
+        "min_height": 330,
+        "min_height_mobile": 420,
+        "padding_block": 64,
+        "padding_block_mobile": 48,
+        "content_alignment": "center",
+        "card_max_width": 700,
+        "card_background": "#5a1e3a94",
+        "card_blur": 18,
+        "card_border_color": "#ffffff59",
+        "card_border_width": 1,
+        "card_radius": 28,
+        "card_padding_block": 36,
+        "card_padding_inline": 40,
+        "card_gap": 16
       }
     },
     "footer": {
@@ -585,7 +592,7 @@
     }
   },
   "order": [
-    "section_UQAVzq",
+    "boletin_hope",
     "footer",
     "whatsapp_flotante"
   ]
