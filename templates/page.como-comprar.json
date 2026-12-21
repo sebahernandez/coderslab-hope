@@ -231,7 +231,7 @@
         "eyebrow_color": "#f2d7e5",
         "link_color": "#ffffff",
         "highlight_color": "#ff5fa2",
-        "overlay_opacity": 40,
+        "overlay_opacity": 80,
         "section_width": "page-width",
         "card_min_height": 380,
         "card_radius": 24,
