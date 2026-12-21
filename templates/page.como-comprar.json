@@ -468,6 +468,7 @@
         "hero_text_row_3ALpEJ",
         "hero_button_DLYPBD"
       ],
+      "disabled": true,
       "name": "Hero Banner Helados",
       "settings": {
         "vertical_alignment": "center",
