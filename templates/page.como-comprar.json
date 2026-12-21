@@ -130,6 +130,8 @@
       "settings": {
         "vertical_alignment": "center",
         "vertical_alignment_mobile": "center",
+        "content_position_x": "auto",
+        "content_position_x_mobile": "auto",
         "height_type": "auto",
         "min_height": 700,
         "min_height_mobile": 400,
@@ -137,8 +139,18 @@
         "height_unit": "vh",
         "height_custom_mobile": 60,
         "height_unit_mobile": "vh",
+        "height_type_mobile": "inherit",
         "background_color": "#ffffff",
         "background_image": "shopify://shop_images/bg-cloud.webp",
+        "background_position": "auto",
+        "background_position_mobile": "auto",
+        "overlay_style": "none",
+        "overlay_side": "auto",
+        "overlay_style_mobile": "inherit",
+        "overlay_side_mobile": "auto",
+        "overlay_color": "#ffffff",
+        "overlay_opacity": 60,
+        "text_shadow": false,
         "show_image": false,
         "image": "shopify://shop_images/chica_hope_png.png"
       }
@@ -146,15 +158,29 @@
     "opciones_helados_L9BCMY": {
       "type": "opciones-helados",
       "blocks": {
-        "opcion_gR9we6": {
+        "opcion_VKxdVi": {
           "type": "opcion",
           "settings": {
-            "image": "shopify://shop_images/hope-helado.jpg",
+            "image": "shopify://shop_images/helado-hope_c2ba76a4-dd3d-4fdd-a0bb-cbe09bd203c2.avif",
             "eyebrow": "EL CLÁSICO",
             "title": "HELADO",
             "card_title_font": "assistant_n7",
             "text": "Cremoso, fresco y hecho a tu manera.",
             "link": "shopify://products/helado-hope",
+            "link_label": "Elegir",
+            "selected": false,
+            "highlight": false
+          }
+        },
+        "opcion_gR9we6": {
+          "type": "opcion",
+          "settings": {
+            "image": "shopify://shop_images/mixo-hope_04f0c588-f657-4558-a158-861c1d029090.avif",
+            "eyebrow": "CAPAS DE SABOR",
+            "title": "MIXO",
+            "card_title_font": "assistant_n7",
+            "text": "Tu combinación favorita capa por capa",
+            "link": "shopify://products/mixo-hope",
             "link_label": "Elegir",
             "selected": true,
             "highlight": false
@@ -163,12 +189,12 @@
         "opcion_NjceaT": {
           "type": "opcion",
           "settings": {
-            "image": "shopify://shop_images/mixo_20dcec6b-0c24-459c-bb60-6296cf46907c.jpg",
-            "eyebrow": "CAPAS DE SABOR",
-            "title": "MIXO",
+            "image": "shopify://shop_images/milkshake-hope.avif",
+            "eyebrow": "PARA TOMAR",
+            "title": "MILKSHAKE",
             "card_title_font": "assistant_n7",
-            "text": "Tu combinación favorita, capa por capa.",
-            "link": "shopify://products/mixo-hope",
+            "text": "Sabor intenso, cremosidad y proteina",
+            "link": "shopify://products/milkshake",
             "link_label": "Elegir",
             "selected": false,
             "highlight": true
@@ -177,12 +203,12 @@
         "opcion_qJrt9Q": {
           "type": "opcion",
           "settings": {
-            "image": "shopify://shop_images/Malteada.jpg",
-            "eyebrow": "PARA TOMAR",
-            "title": "MILKSHAKE",
+            "image": "shopify://shop_images/barquilla-hope.avif",
+            "eyebrow": "CONO CRUJIENTE",
+            "title": "BARQUILLA",
             "card_title_font": "assistant_n7",
             "text": "Sabor intenso, cremosidad y proteína.",
-            "link": "shopify://products/milkshake",
+            "link": "shopify://products/barquillo",
             "link_label": "Elegir",
             "selected": false,
             "highlight": false
@@ -190,6 +216,7 @@
         }
       },
       "block_order": [
+        "opcion_VKxdVi",
         "opcion_gR9we6",
         "opcion_NjceaT",
         "opcion_qJrt9Q"
@@ -445,6 +472,8 @@
       "settings": {
         "vertical_alignment": "center",
         "vertical_alignment_mobile": "center",
+        "content_position_x": "auto",
+        "content_position_x_mobile": "auto",
         "height_type": "auto",
         "min_height": 400,
         "min_height_mobile": 430,
@@ -452,13 +481,19 @@
         "height_unit": "vh",
         "height_custom_mobile": 60,
         "height_unit_mobile": "vh",
+        "height_type_mobile": "inherit",
         "background_color": "#ffffff",
         "background_image": "shopify://shop_images/como-comprar-bg_01.webp",
-        "show_image": true,
+        "background_position": "auto",
+        "background_position_mobile": "auto",
         "overlay_style": "gradient",
+        "overlay_side": "auto",
+        "overlay_style_mobile": "inherit",
+        "overlay_side_mobile": "auto",
         "overlay_color": "#400724",
         "overlay_opacity": 65,
-        "text_shadow": true
+        "text_shadow": true,
+        "show_image": true
       }
     }
   },
