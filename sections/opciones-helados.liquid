@@ -140,6 +140,11 @@
     --oh-card-radius: 24px;
     --oh-card-min-height: 380px;
     --oh-grid-gap: 24px;
+    /* Sombra en capas: borde nítido corto + halo suave amplio para leer sobre cualquier foto */
+    --oh-text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 2px 8px rgba(0, 0, 0, 0.3),
+      0 4px 24px rgba(0, 0, 0, 0.25);
   }
 
   .opciones-helados__inner {
@@ -223,6 +228,7 @@
     display: flex;
     flex-direction: column;
     padding: clamp(20px, 2.5vw, 32px);
+    text-shadow: var(--oh-text-shadow);
   }
 
   .opciones-helados__eyebrow {
@@ -265,6 +271,7 @@
     width: 1em;
     height: 1em;
     flex-shrink: 0;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
   }
 
   a.opciones-helados__card:hover .opciones-helados__cta {
