@@ -19,8 +19,8 @@
 
 ## 4. Entrega
 
-- [ ] 4.1 Commit convencional y push a `develop`; verificar en el editor de HOPE-development que la sección aparece en el footer (la sync descarta schemas inválidos en silencio)
-- [ ] 4.2 Actualizar la memoria `hope-boletin` con la nueva sección y verificar que el índice MEMORY.md la referencia
+- [x] 4.1 Commit convencional y push a `develop`; verificar en el editor de HOPE-development que la sección aparece en el footer (la sync descarta schemas inválidos en silencio)
+- [x] 4.2 Actualizar la memoria `hope-boletin` con la nueva sección y verificar que el índice MEMORY.md la referencia
 
 ## Workflow follow-up
 
