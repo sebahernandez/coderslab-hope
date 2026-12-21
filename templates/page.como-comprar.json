@@ -182,7 +182,7 @@
             "text": "Tu combinación favorita capa por capa",
             "link": "shopify://products/mixo-hope",
             "link_label": "Elegir",
-            "selected": true,
+            "selected": false,
             "highlight": false
           }
         },
@@ -197,7 +197,7 @@
             "link": "shopify://products/milkshake",
             "link_label": "Elegir",
             "selected": false,
-            "highlight": true
+            "highlight": false
           }
         },
         "opcion_qJrt9Q": {
