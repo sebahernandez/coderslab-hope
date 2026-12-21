@@ -37,6 +37,10 @@
     --oh-link-color: {{ section.settings.link_color }};
     --oh-highlight-color: {{ section.settings.highlight_color }};
     --oh-overlay-opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
+    {%- if section.settings.overlay_color != blank %}
+    --oh-overlay-rgb: {{ section.settings.overlay_color.red }}, {{ section.settings.overlay_color.green }}, {{ section.settings.overlay_color.blue }};
+    {%- endif %}
+    --oh-overlay-height: {{ section.settings.overlay_height | default: 90 }}%;
     --oh-card-radius: {{ section.settings.card_radius }}px;
     --oh-card-min-height: {{ section.settings.card_min_height }}px;
     --oh-grid-gap: {{ section.settings.grid_gap }}px;
@@ -136,7 +140,9 @@
     --oh-eyebrow-color: rgba(255, 255, 255, 0.75);
     --oh-link-color: #ffffff;
     --oh-highlight-color: #ff5fa2;
-    --oh-overlay-opacity: 0.35;
+    --oh-overlay-opacity: 0.75;
+    --oh-overlay-rgb: 28, 6, 17;
+    --oh-overlay-height: 90%;
     --oh-card-radius: 24px;
     --oh-card-min-height: 380px;
     --oh-grid-gap: 24px;
@@ -212,21 +218,21 @@
     negro puro para que armonice con las fotos rosadas de la marca.
   */
   .opciones-helados__card::after {
-    --oh-overlay-rgb: 28, 6, 17;
     content: "";
     position: absolute;
     inset: 0;
     z-index: 1;
+    /* Las paradas se escalan con --oh-overlay-height para conservar la curva a cualquier altura */
     background: linear-gradient(
       to top,
       rgba(var(--oh-overlay-rgb), var(--oh-overlay-opacity)) 0%,
-      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.92)) 15%,
-      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.78)) 30%,
-      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.56)) 45%,
-      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.32)) 58%,
-      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.14)) 70%,
-      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.04)) 80%,
-      rgba(var(--oh-overlay-rgb), 0) 90%
+      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.92)) calc(var(--oh-overlay-height) * 0.17),
+      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.78)) calc(var(--oh-overlay-height) * 0.33),
+      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.56)) calc(var(--oh-overlay-height) * 0.5),
+      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.32)) calc(var(--oh-overlay-height) * 0.64),
+      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.14)) calc(var(--oh-overlay-height) * 0.78),
+      rgba(var(--oh-overlay-rgb), calc(var(--oh-overlay-opacity) * 0.04)) calc(var(--oh-overlay-height) * 0.89),
+      rgba(var(--oh-overlay-rgb), 0) var(--oh-overlay-height)
     );
     pointer-events: none;
   }
@@ -372,14 +378,39 @@
       "default": "#ff5fa2"
     },
     {
+      "type": "header",
+      "content": "Overlay de las imágenes"
+    },
+    {
+      "type": "paragraph",
+      "content": "Degradado que sube desde la parte inferior de cada tarjeta para que el texto se lea sobre cualquier foto."
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Color del overlay",
+      "default": "#1c0611"
+    },
+    {
       "type": "range",
       "id": "overlay_opacity",
-      "label": "Oscurecer imagen (para leer el texto)",
+      "label": "Intensidad",
       "min": 0,
-      "max": 90,
+      "max": 100,
       "step": 5,
       "unit": "%",
       "default": 75
+    },
+    {
+      "type": "range",
+      "id": "overlay_height",
+      "label": "Altura",
+      "info": "Hasta dónde sube el degradado desde abajo.",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 90
     },
     {
       "type": "header",
