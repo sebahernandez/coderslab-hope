@@ -60,12 +60,13 @@
         "text_boletin",
         "form_boletin"
       ],
+      "disabled": true,
       "name": "Boletín Hope",
       "settings": {
         "image_desktop": "shopify://shop_images/boletin-hope-palmeras.png",
         "image_mobile": "shopify://shop_images/boletin-hope-palmeras.png",
         "background_color": "#d98bb0",
-        "overlay_color": "#00000000",
+        "overlay_color": "rgba(0,0,0,0)",
         "min_height": 330,
         "min_height_mobile": 420,
         "padding_block": 64,
